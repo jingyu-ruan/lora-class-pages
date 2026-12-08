@@ -1,0 +1,968 @@
+<!doctype html>
+<html lang="en" class="presentation">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="An interactive DS 5690 presentation on how LoRA and full fine-tuning change model weights.">
+<title>LoRA vs Full Fine-tuning | DS 5690 Slides</title>
+<style>:root{color-scheme:light;--bg:#fdfdfc;--surface:#fff;--soft:#f5f5f4;--line:#e8e8e6;--text:#21222a;--muted:#575a66;--ink:#15161a;--blue:#3355a0;--blue-soft:#e8efff;--rose:#a23e59;--rose-soft:#faeaf0;--gold:#6a531b;--gold-soft:#f6eed8;--radius:22px;--shadow:0 1px 2px #1b1b2106,0 7px 22px #18182407;--ease:cubic-bezier(.22,.8,.32,1);font:100%/1.5 "Inter","Geist","Segoe UI",Arial,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text)}
+button,input,select{font:inherit}
+button{cursor:pointer}
+a{color:inherit;text-underline-offset:.24em}
+[hidden]{display:none!important}
+button:disabled{opacity:.42;cursor:default}
+:focus-visible{outline:3px solid #5275c6;outline-offset:4px}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{line-height:1.04;letter-spacing:-.055em;font-weight:600}
+h1{font-size:clamp(3rem,6.5vw,6.6rem)}
+h2{font-size:clamp(2.3rem,4.5vw,4.55rem)}
+h3{font-size:clamp(1.2rem,2vw,1.7rem);letter-spacing:-.04em}
+p{max-width:65ch}
+small,.small{font-size:.86rem;color:var(--muted)}
+.skip{position:fixed;left:12px;top:12px;z-index:10;transform:translateY(-150%)}
+.skip:focus{transform:none}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;width:min(100%,1530px);margin:auto;padding:13px clamp(16px,3vw,44px);min-height:67px}
+.brand{display:inline-flex;align-items:center;gap:10px;font-size:.92rem;font-weight:650;text-decoration:none;white-space:nowrap}
+.mark{width:25px;height:25px;display:grid;place-items:center;grid-template-columns:repeat(3,4px);gap:2px;justify-content:center;align-items:center;border:1px solid #dcdcdc;border-radius:8px;background:#fff;box-shadow:var(--shadow)}
+.mark i{display:block;width:4px;border-radius:2px;background:#20232c;height:11px}
+.mark i:first-child{height:6px}.mark i:last-child{height:15px}
+.top-actions,.actions,.segments,.meta,.legend{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.button{display:inline-flex;align-items:center;justify-content:center;gap:.45em;min-height:42px;padding:8px 15px;background:#fff;border:1px solid #dededc;border-radius:12px;color:var(--ink);font-size:.9rem;font-weight:600;text-decoration:none;box-shadow:0 1px 2px #2222220a;transition:background .18s,transform .2s var(--ease),border-color .18s}
+.button:hover{background:#f3f3f2;border-color:#c6c6c5}
+.button:active:not(:disabled){transform:scale(.97)}
+.button.primary{background:#18191c;color:#fff;border-color:#18191c}
+.button.primary:hover{background:#383a44}
+.button.slim{min-height:36px;padding:6px 11px}
+.segments{display:inline-flex;gap:3px;width:fit-content;padding:4px;border:1px solid var(--line);border-radius:13px;background:var(--soft)}
+.segments button,.segments a{background:transparent;border:1px solid transparent;text-decoration:none;color:#50535d;min-height:33px;padding:4px 10px;border-radius:9px;font-weight:600;font-size:.86rem;transition:background .2s var(--ease),color .2s}
+.segments button[aria-pressed=true],.segments a[aria-current=location]{background:#fff;border-color:#e5e5e4;color:#171921;box-shadow:0 1px 3px #21212612}
+.segments button:hover,.segments a:hover{color:#171921;background:#fff9}
+.kicker{font-size:.82rem;font-weight:700;letter-spacing:.10em;text-transform:uppercase;color:var(--muted)}
+.lead{font-size:clamp(1.05rem,2vw,1.4rem);color:var(--muted);line-height:1.47}
+.stack{display:grid;gap:13px;align-content:start}
+.hero{background:radial-gradient(ellipse at 100% 0%,#b9cbf4 0%,#cbd9f8 13%,transparent 42%),radial-gradient(ellipse at 2% 103%,#e7bac4 0%,#eed1d3 12%,transparent 40%),radial-gradient(ellipse at 45% 110%,#e8dfbe 0%,#efe8d1 15%,transparent 47%),#f7f6f3;border:1px solid #eeece8;border-radius:30px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:clamp(15px,2.1vw,29px);min-width:0}
+.card.soft{background:var(--soft);box-shadow:none}
+.card.blue{background:#f2f6ff;border-color:#e4eaff}
+.card.rose{background:#fff6f8;border-color:#f2e4e9}
+.field{display:grid;gap:6px}
+.field label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.94rem;font-weight:635}
+.field output{font-variant-numeric:tabular-nums;color:var(--blue);font-weight:675}
+input[type=range]{width:100%;accent-color:#303c62;cursor:pointer;margin:5px 0;min-height:24px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.figure-title{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:8px}
+.metric{font-size:clamp(1.75rem,4vw,3.65rem);letter-spacing:-.064em;line-height:1.1;font-weight:620;font-variant-numeric:tabular-nums}
+.metric-label{font-size:.88rem;font-weight:600;color:var(--muted)}
+.badge{display:inline-flex;align-items:center;width:fit-content;padding:4px 9px;border-radius:999px;border:1px solid var(--line);background:var(--soft);color:#555762;font-size:.77rem;font-weight:650;letter-spacing:.01em}
+.badge.blue{background:var(--blue-soft);border-color:#d6e3ff;color:var(--blue)}
+.badge.rose{background:var(--rose-soft);border-color:#f5dce5;color:var(--rose)}
+.badge.gold{background:var(--gold-soft);border-color:#eee1bd;color:var(--gold)}
+.mono,code,kbd{font-family:"IBM Plex Mono",Consolas,monospace}
+kbd{display:inline-block;border:1px solid #dfdfde;border-radius:5px;padding:0 .35em;background:#fff;color:#50535d;font-size:.8rem;margin-inline:2px}
+.callout{padding:13px 15px;border-radius:12px;background:#eef2fa;color:#323d56;border:1px solid #e4eaf5;font-size:.94rem}
+.callout strong{color:#232d46}
+.reading{font-size:.85rem;color:var(--muted)}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums;font-size:.9rem}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-weight:660}
+thead{background:var(--soft)}
+tr.selected td{background:#eef3ff;font-weight:650}
+dialog{width:min(540px,calc(100vw - 24px));max-height:85dvh;overflow:auto;border:1px solid var(--line);border-radius:var(--radius);background:#fff;color:var(--text);padding:22px;box-shadow:0 20px 90px #14182732}
+dialog::backdrop{background:#20232b45;backdrop-filter:blur(3px)}
+dialog[open]{animation:enter .23s var(--ease) both}
+@keyframes enter{from{opacity:0;transform:translateY(8px) scale(.991)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes fill{from{transform:scaleX(.1);opacity:.3}to{transform:scaleX(1);opacity:1}}
+.heat{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px;max-width:100%}
+.heat button{display:grid;place-items:center;aspect-ratio:1;width:100%;padding:0;min-width:0;border:1px solid #ffffffa0;border-radius:5px;background:var(--cell);color:var(--fg,#27273a);font-size:clamp(.51rem,1.15vw,.81rem);font-variant-numeric:tabular-nums;transition:background .24s var(--ease);line-height:1}
+.heat button.flag{border-color:#c47a92}
+.heat button.active{box-shadow:inset 0 0 0 2px #394d87}
+.heat button:hover,.heat button:focus-visible{z-index:1;outline:2px solid #5275c6;outline-offset:0}
+.heat button.textless{color:transparent}
+.swatch{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:0;background:#607fc1}
+.swatch.rose{background:#fff0f4;border:1px solid #bd6d89}
+.bar-track{height:10px;background:#edeef1;border-radius:99px;overflow:hidden}
+.bar{height:100%;background:#5d7abb;border-radius:inherit;transform-origin:left;transition:width .42s var(--ease);animation:fill .5s var(--ease) both}
+.bar.gray{background:#838793}.bar.pink{background:#be758c}
+.nums{font-variant-numeric:tabular-nums}
+.inline-math{font-family:Georgia,serif;font-style:italic;letter-spacing:0}
+.footer{color:var(--muted);font-size:.85rem}
+@media(max-width:650px){.two,.three{grid-template-columns:1fr}.top{flex-wrap:wrap}.button.slim{min-height:38px}.card{border-radius:17px}.hero{border-radius:21px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+html.presentation,body{height:100dvh}
+.top,.deckfoot{position:fixed;inset-inline:0;width:100%;z-index:4;pointer-events:none}
+.top{top:0;min-height:0;padding:12px clamp(12px,2.5vw,40px)}
+.top a,.deckfoot :is(button,a){pointer-events:auto;white-space:nowrap}
+.deck{width:100%;height:100%;position:relative}
+.stage{height:100%;width:100%;position:relative;overflow:hidden}
+.canvas{--scale:1;position:absolute;inset:0 auto auto 0;width:var(--canvas-width,100%);height:var(--canvas-height,100%);transform:scale(var(--scale));transform-origin:top left}
+.slide{height:100%;min-height:0;display:grid;align-content:center;gap:22px;padding:var(--clear-top,62px) 52px var(--clear-bottom,62px);background:#f9f9f8}
+.slide.hero{border:0;border-radius:0;background:radial-gradient(ellipse at 100% 0%,#b9cbf4 0%,#cbd9f8 13%,transparent 42%),radial-gradient(ellipse at 2% 103%,#e7bac4 0%,#eed1d3 12%,transparent 40%),radial-gradient(ellipse at 45% 110%,#e8dfbe 0%,#efe8d1 15%,transparent 47%),#f7f6f3}
+.slide h1,.slide h2,.slide h3,dialog h3{letter-spacing:normal;line-height:1.1}
+.slide h1,.slide h2{text-wrap:balance}
+.slide h1{font-size:100px}.slide h2{font-size:62px}.slide h3{font-size:30px}
+.slide p,.slide .figure-title span{font-size:24px;line-height:1.35}
+.slide .small,.slide .reading,.slide .metric-label{font-size:17px}
+.slide .lead{font-size:27px}.slide .kicker{font-size:17px}
+.slide .button{font-size:20px;min-height:48px}
+.slide .card{padding:24px}.slide .metric{font-size:53px}
+.slide .callout,.slide .takeaway{font-size:22px}
+.slide .takeaway{padding:14px 19px;border:1px solid #e4e8f1;background:#eef2fa;border-radius:14px;max-width:none;color:#2b354d}
+.cover{text-align:center;justify-items:center;gap:23px}
+.cover .lead{max-width:45ch}.cover h1 span{display:block;margin-top:.12em;font-size:.57em;font-weight:525}
+#opening{gap:34px}
+#opening .presenters{font-size:23px;line-height:1.45}
+.presenters span{display:block;font-size:.86em;color:var(--muted);margin-top:3px}
+.slide-head{display:grid;gap:11px}
+.deckfoot{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;min-height:52px;bottom:0;padding:7px clamp(12px,2.5vw,40px)}
+.deckfoot .actions:last-child{justify-content:flex-end;flex-wrap:nowrap}.pager{display:flex;align-items:center;gap:4px}
+.pager button{border:0;background:transparent;padding:0;width:17px;height:27px;display:grid;place-items:center}
+.pager button::after{content:"";display:block;width:6px;height:6px;border-radius:7px;background:#c9cbd3;transition:width .28s var(--ease)}
+.pager button[aria-current=step]::after{width:15px;background:#252732}
+.deckfoot .nav-arrow{display:grid;place-items:center;width:42px;height:38px;padding:0}
+.arrow-icon{width:18px;height:14px;background:currentColor;clip-path:polygon(0 43%,76% 43%,54% 15%,62% 4%,100% 50%,62% 96%,54% 85%,76% 57%,0 57%)}
+#prev .arrow-icon{transform:scaleX(-1)}
+.position{font-size:.84rem;color:var(--muted);min-width:42px;text-align:center}
+.formula{font-size:40px;text-align:left;line-height:1.1;min-height:60px;color:#2d3650}
+.method-pair .card{grid-template-rows:auto auto auto minmax(55px,auto) auto}
+.matrix-row{height:99px;display:flex;gap:12px;align-items:center;font:25px Georgia,serif;color:#6a7182}
+.matrix{height:84px;width:84px;display:grid;grid-template-columns:repeat(var(--columns,6),1fr);grid-template-rows:repeat(var(--rows,6),1fr);gap:3px;align-content:stretch;flex-shrink:0}
+.matrix i{display:block;border-radius:2px;background:#e8e9ed;transition:background .35s var(--ease)}
+.matrix.original i.active{background:#a7aeba}
+.matrix.editable i.active{background:#7d98d1;animation:enter .34s var(--ease) both;animation-delay:calc(12ms * var(--delay,0))}
+.matrix.factor-a{height:50px}.matrix.factor-b{width:50px}
+.param-number{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 14px;font-variant-numeric:tabular-nums}
+.param-number strong{font-size:48px;line-height:1;letter-spacing:normal}
+.param-number span{font-size:18px;color:var(--muted)}
+.source-row{display:flex;align-items:center;gap:20px;justify-content:space-between}
+.rank-control{width:230px;flex:none}
+.rank-control label{font-size:17px}
+#outline-list{list-style:none;padding:0;margin:0;display:grid;gap:5px}
+#outline-list button{width:100%;justify-content:flex-start;text-align:left}
+#outline-list button[aria-current=step]{background:#e8efff}
+#notes-text{white-space:pre-line;line-height:1.65}
+.portrait .slide{padding-inline:29px;gap:19px}
+.portrait .slide h1{font-size:66px}.portrait .slide h2{font-size:49px}.portrait .slide h3{font-size:26px}
+.portrait .slide p,.portrait .slide .lead,.portrait .slide .figure-title span{font-size:21px}
+.portrait .slide .small,.portrait .slide .reading,.portrait .slide .metric-label{font-size:16px}
+.portrait .slide .card{padding:16px}
+.portrait .slide .two{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.portrait .slide .callout,.portrait .slide .takeaway{font-size:18px}
+.portrait .slide .metric{font-size:38px}
+.portrait .method-pair .card{grid-template-rows:auto auto auto minmax(110px,auto) auto}
+.portrait .matrix-row{height:70px;gap:5px;font-size:19px}
+.portrait .matrix{height:59px;width:59px;gap:2px}
+.portrait .matrix.factor-a{height:38px}.portrait .matrix.factor-b{width:38px}
+.portrait .param-number strong{font-size:33px}
+.portrait .formula{font-size:32px}
+.portrait .source-row{align-items:flex-start;gap:10px}
+.portrait .rank-control{width:150px}
+@media(max-width:720px){.deckfoot{grid-template-columns:auto 1fr}.pager{display:none}.top{min-height:0;gap:7px;padding:7px 10px}}
+@media(max-width:520px){.top .brand{font-size:.79rem}.deckfoot{min-height:46px}.deckfoot .button{font-size:.74rem;padding:5px 7px;min-height:32px}.deckfoot .nav-arrow{padding:0}.deckfoot .actions{gap:4px}.position{font-size:.75rem;min-width:34px}}
+@media(max-height:480px){.top{min-height:0;padding-block:3px}.deckfoot{min-height:34px;padding-block:2px}.deckfoot .button{min-height:28px;padding-block:2px}}
+@media print{html.presentation,body{overflow:visible;height:auto;display:block}.top,.deckfoot,dialog,.skip{display:none!important}.deck,.stage,.canvas{display:block;height:auto;width:auto;transform:none;position:static;overflow:visible;padding:0}.slide,.slide[hidden]{display:grid!important;min-height:0;height:auto;break-after:page;padding:20px;border:none;animation:none;background:#fff}.slide:last-child{break-after:auto}}
+.chart-card{display:grid;gap:19px}
+.chart-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.chart-legend{gap:15px;color:var(--muted);font-size:16px}
+.chart-legend span{display:inline-flex;align-items:center;gap:7px}
+.legend-mark{display:inline-block;width:20px;height:6px;border-radius:5px}
+.legend-mark.full,.chart-bar.full{background:#626b80}
+.legend-mark.lora,.chart-bar.lora{background:#5980c7}
+.chart-bar.base{background:#a2acbf}
+.accuracy-chart,.retention-chart{display:grid;gap:9px}
+.accuracy-row{display:grid;grid-template-columns:minmax(225px,.65fr) minmax(0,1.35fr);align-items:center;gap:16px;padding:10px 0;border-top:1px solid var(--line)}
+.accuracy-row>div:first-child>strong,.retention-row>strong,.intervention-row>strong{font-size:23px;line-height:1.15}
+.accuracy-bars{display:grid;gap:5px}
+.accuracy-measure,.effect-cell{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) minmax(74px,auto);gap:9px}
+.accuracy-measure strong,.effect-cell strong,.end-label{font-variant-numeric:tabular-nums;text-align:right;font-size:21px}
+.chart-track{height:13px;border-radius:100px;background:#edf0f5;overflow:hidden}
+.chart-bar{display:block;width:var(--value);height:100%;border-radius:inherit;transform-origin:left}
+.slide:not([hidden]) .chart-bar{animation:fill .62s var(--ease) both;animation-delay:var(--chart-delay,0ms)}
+:is(.accuracy-row,.retention-row,.intervention-row):nth-child(2){--chart-delay:70ms}
+:is(.accuracy-row,.retention-row,.intervention-row):nth-child(3){--chart-delay:140ms}
+.retention-row{display:grid;grid-template-columns:minmax(220px,.7fr) minmax(0,1.3fr) 89px;align-items:center;gap:20px;padding:14px 0;border-top:1px solid var(--line)}
+.retention-row .chart-track{height:21px}
+.heat-card .chart-header{width:100%}
+.heat-value{color:#354b7d;font-size:21px;font-weight:650;font-variant-numeric:tabular-nums}
+.heat-value.rose-text{color:#9b4160}
+.heat-figure{width:min(100%,270px);margin-inline:auto}
+.chart-heat{display:grid;position:relative;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+.chart-heat i{aspect-ratio:1;display:block;background:hsl(222 49% var(--level));border-radius:4px}
+.first-column{position:absolute;inset:-3px auto -3px -3px;width:calc((100% - 28px) / 8 + 6px);outline:2px solid #556d9c;border-radius:6px;pointer-events:none}
+.intruder-heat .first-column{outline-color:#ad5471}
+.intervention-card{gap:9px}
+.intervention-head,.intervention-row,.intervention-foot{display:grid;grid-template-columns:minmax(200px,.75fr) minmax(0,1fr) minmax(0,1fr);align-items:center;gap:22px}
+.intervention-head{font-size:20px;font-weight:650;color:#3e495e}
+.intervention-row{padding:14px 0;border-top:1px solid var(--line)}
+.intervention-row:first-child{color:#25395f}
+.intervention-row .chart-track{height:18px}
+.intervention-row:not(:first-child) .chart-bar{background:#a5b8de}
+.dot-axis{position:relative;height:18px;border-radius:100px;background:linear-gradient(90deg,#f1f2f7 49.5%,#aeb9ce 49.5%,#aeb9ce 50.5%,#f1f2f7 50.5%)}
+.effect-dot{position:absolute;top:50%;left:var(--pos);transform:translate(-50%,-50%);height:12px;width:12px;border:2px solid #fff;box-shadow:0 0 0 1px #4569ae;border-radius:50%;background:#4569ae}
+.tick-labels{display:flex;justify-content:space-between;margin-right:87px;color:var(--muted);font-size:15px}
+#sequence{gap:18px}
+.sequence-chart{width:100%;height:285px}
+.sequence-chart canvas{display:block;width:100%;height:100%}
+.evaluation-diagram{display:grid;justify-items:center}
+.evaluation-diagram .train-card{max-width:480px;width:100%;text-align:center}
+.evaluation-diagram .evaluation-fork{width:50%;height:44px;position:relative;background:linear-gradient(#a3afc7,#a3afc7) center top / 2px 50% no-repeat}
+.evaluation-fork::after{content:"";height:50%;position:absolute;bottom:0;inset-inline:0;border:2px solid #a3afc7;border-bottom:0;border-radius:11px 11px 0 0}
+.test-pair{width:100%;max-width:1010px;gap:19px}
+.portrait .chart-card{gap:12px}
+.portrait .chart-header{gap:7px}
+.portrait .chart-legend{font-size:15px;gap:9px}
+.portrait .accuracy-row{grid-template-columns:minmax(145px,.8fr) minmax(0,1.2fr);gap:8px;padding:9px 0}
+.portrait .accuracy-row>div:first-child>strong,.portrait .retention-row>strong,.portrait .intervention-row>strong{font-size:18px}
+.portrait .accuracy-measure,.portrait .effect-cell{grid-template-columns:minmax(0,1fr) minmax(54px,auto);gap:6px}
+.portrait .accuracy-measure strong,.portrait .effect-cell strong,.portrait .end-label{font-size:16px}
+.portrait .retention-row{grid-template-columns:minmax(131px,.72fr) minmax(0,1.28fr) 52px;gap:9px;padding:12px 0}
+.portrait .heat-figure{width:min(100%,217px)}
+.portrait .heat-value{font-size:17px}
+.portrait .intervention-head,.portrait .intervention-row,.portrait .intervention-foot{grid-template-columns:minmax(120px,.85fr) minmax(0,1fr) minmax(0,1fr);gap:8px}
+.portrait .intervention-head{font-size:16px}
+.portrait .tick-labels{margin-right:60px;font-size:12px}
+.portrait .effect-dot{width:10px;height:10px}
+.portrait .sequence-chart{height:275px}
+
+.slide:not([hidden]) .slide-head,.cover:not([hidden]) h1,.cover:not([hidden]) h2{animation:heading-reveal .46s var(--ease) both}
+.cover:not([hidden]) :is(.lead,.presenters,.actions){animation:heading-reveal .52s var(--ease) .1s both}
+#directions:not([hidden]) .chart-heat i{animation:heat-reveal .38s var(--ease) both;animation-delay:calc(var(--reveal) * 24ms)}
+#directions:not([hidden]) .first-column{animation:match-reveal .6s var(--ease) .32s both}
+#directions:not([hidden]) .heat-value{animation:heading-reveal .43s var(--ease) .32s both}
+#directions:not([hidden]) .intruder-heat .first-column{--highlight:#ad547133}
+#intervention:not([hidden]) .effect-dot{animation:effect-reveal .62s var(--ease) var(--chart-delay,0ms) both}
+#decision:not([hidden]) .train-card{animation:heading-reveal .46s var(--ease) both}
+#decision:not([hidden]) .evaluation-fork{transform-origin:top;animation:fork-reveal .38s var(--ease) .12s both}
+#decision:not([hidden]) .test-pair{animation:heading-reveal .48s var(--ease) .28s both}
+@keyframes heading-reveal{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes heat-reveal{from{opacity:.15;transform:scale(.88)}to{opacity:1;transform:scale(1)}}
+@keyframes match-reveal{0%{opacity:0}55%{opacity:1;box-shadow:0 0 0 5px var(--highlight,#5275ad30)}100%{opacity:1;box-shadow:0 0 0 0 transparent}}
+@keyframes effect-reveal{from{opacity:0;left:50%}to{opacity:1;left:var(--pos)}}
+@keyframes fork-reveal{from{opacity:0;transform:scaleY(.2)}to{opacity:1;transform:scaleY(1)}}
+
+/* ---- Presentation polish: typography, spacing, projector contrast ---- */
+:root{font-family:"Inter","Segoe UI",system-ui,-apple-system,Arial,sans-serif;font-feature-settings:"cv11","ss01";--line:#e2e3e7;--muted:#525665}
+body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.slide [tabindex="-1"]:focus{outline:none}
+.slide{gap:22px;padding-inline:72px;background:radial-gradient(ellipse at 100% 0%,#e7eefc 0%,transparent 38%),radial-gradient(ellipse at 0% 100%,#f7eef1 0%,transparent 34%),#fafaf9}
+.slide h1,.slide h2{font-weight:700;letter-spacing:-.022em;color:var(--ink)}
+.slide h2{font-size:60px;line-height:1.06}
+.slide h3{font-weight:650;letter-spacing:-.018em;color:var(--ink)}
+.slide-head{gap:12px;max-width:1180px}
+.slide-head::before{content:attr(data-num);display:flex;align-items:center;gap:12px;font-size:15px;font-weight:700;letter-spacing:.14em;color:var(--blue)}
+.slide-head::after{content:none}
+.slide .lead{font-size:27px;line-height:1.4;color:var(--muted);max-width:58ch;font-weight:450}
+.slide .card{padding:26px 30px;border-color:#e2e3e7;border-radius:24px;box-shadow:0 1px 2px #1b1b2108,0 12px 32px #1b1f3110}
+.slide .card.blue{background:#f1f5ff;border-color:#d9e3fb}
+.slide .takeaway{position:relative;padding:15px 24px 15px 30px;font-size:23px;line-height:1.4;font-weight:550;color:#22304f;background:#fff;border:1px solid #dbe3f3;border-radius:16px;box-shadow:inset 6px 0 0 var(--blue),0 6px 20px #1b1f3109}
+.slide .takeaway strong{color:var(--rose)}
+.slide>.reading,.slide>a.reading{font-size:16px;color:#6a6e7b;text-decoration-color:#c5c8d1;text-decoration-thickness:1px;max-width:none}
+.slide .reading a{text-decoration-color:#c5c8d1;text-decoration-thickness:1px}
+/* cover slides */
+.cover h1{font-size:96px;line-height:1.02;letter-spacing:-.035em}
+.cover h1 span{font-weight:500;letter-spacing:-.02em;color:#3a3e4c;margin-top:.22em}
+.cover .lead{font-size:29px;color:#464a58;max-width:34ch}
+#opening .presenters{font-size:24px;font-weight:600;padding-top:22px;border-top:1px solid #1b1f3120;min-width:420px}
+#opening .presenters span{font-weight:450}
+#takeaway h2{font-size:66px;text-align:center;line-height:1.08}
+#takeaway .actions{gap:14px}
+#takeaway .button{min-height:56px;padding-inline:24px;border-radius:14px}
+/* chart typography */
+.chart-header h3{font-size:28px}
+.chart-legend{font-size:18px;font-weight:550}
+.legend-mark{width:24px;height:8px}
+.accuracy-row>div:first-child>strong,.retention-row>strong,.intervention-row>strong{font-weight:650;letter-spacing:-.01em}
+.accuracy-measure strong,.effect-cell strong,.end-label{font-weight:700;font-size:22px}
+.chart-track{background:#e9ecf2}
+.accuracy-row .chart-track{height:15px}
+.intervention-head{font-size:18px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.intervention-row:first-child strong{color:var(--blue)}
+.tick-labels{font-size:15px;font-weight:550}
+/* parameters slide */
+.method-pair{gap:22px}
+.method-pair .card{gap:16px}
+.formula{font-size:34px;min-height:0;padding:8px 18px;border-radius:14px;background:#f4f5f8;width:fit-content;margin:0}
+.card.blue .formula{background:#e3ebfc}
+math{font-family:"Cambria Math","STIX Two Math","Latin Modern Math","Times New Roman",serif}
+math mi{font-family:Georgia,"Times New Roman",serif;font-style:italic}
+math mi[data-upright]{font-style:normal}
+.matrix-row{height:104px;gap:14px}
+.matrix{height:94px;width:94px}
+.matrix.factor-a{height:56px}.matrix.factor-b{width:56px}
+.param-number strong{font-size:54px;font-weight:750;letter-spacing:-.025em}
+.param-number span{font-size:19px;font-weight:550}
+.card.blue .param-number strong{color:var(--blue)}
+.source-row .reading{font-size:16px}
+/* directions slide */
+.heat-figure{width:min(100%,232px)}
+.heat-comparison .card{padding-block:22px;gap:12px}
+.heat-value{font-size:22px;font-weight:700}
+.heat-card .small{font-size:17px}
+/* decision slide */
+.evaluation-diagram .train-card{background:var(--ink);border-color:var(--ink)}
+.evaluation-diagram .train-card h3{color:#fff}
+.test-pair h3{font-size:30px}
+/* deck controls */
+.position{font-size:.95rem;font-weight:600;font-variant-numeric:tabular-nums}
+.top .brand{color:#3a3e4c}
+/* staggered entrance for slide bodies */
+.slide:not([hidden])>:is(.card,.two,.takeaway,.reading,.source-row){animation:heading-reveal .5s var(--ease) both}
+.slide:not([hidden])>:is(.card,.two,.source-row){animation-delay:.08s}
+.slide:not([hidden])>.takeaway{animation-delay:.2s}
+.slide:not([hidden])>.reading{animation-delay:.26s}
+.portrait .slide{padding-inline:29px}
+.portrait .slide h2{font-size:46px}
+.portrait .slide-head::before{font-size:14px}
+.portrait .formula{font-size:28px;padding:6px 12px}
+.portrait .matrix-row{height:70px}
+.portrait .matrix{height:59px;width:59px}
+.portrait .matrix.factor-a{height:38px}.portrait .matrix.factor-b{width:38px}
+.portrait .param-number strong{font-size:33px}
+.portrait .heat-figure{width:min(100%,217px)}
+.portrait .slide .takeaway{font-size:18px;padding:14px 18px 14px 22px}
+@media print{.slide{background:#fff}.slide-head::before{color:#3355a0}}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap">
+</head>
+<body>
+<a class="button skip" href="#deck">Skip to slide</a>
+<header class="top">
+<a href="#opening" class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>DS 5690 / Group 6</a>
+</header>
+<main class="deck" id="deck">
+<div class="stage" id="stage"><div class="canvas" id="canvas">
+<section class="slide hero cover" id="opening" data-title="Opening">
+<h1 tabindex="-1">LoRA vs Full Fine-tuning<span>An Illusion of Equivalence</span></h1>
+<p class="lead">Two models score almost the same on a new task. What changed inside each model?</p>
+<p class="presenters">Jingyu Ruan and Weiran Yang<span>Vanderbilt University</span></p>
+</section>
+
+<section class="slide" id="score" data-title="Same score, same model?" hidden>
+<div class="slide-head"><h2 tabindex="-1">Same score. Same model?</h2><p class="lead">Three tasks. Less than one percentage point apart on each.</p></div>
+<div class="card chart-card">
+<div class="chart-header"><h3>Test accuracy on the new task</h3><div class="legend chart-legend"><span><i class="legend-mark full"></i>Full fine-tuning</span><span><i class="legend-mark lora"></i>LoRA, rank 8</span></div></div>
+<div id="accuracy-chart" class="accuracy-chart" role="list" aria-label="Test accuracy comparison across three tasks"></div>
+</div>
+<p class="takeaway">These tests measure what the models learned. What did they keep?</p>
+<a class="reading" href="https://arxiv.org/html/2410.21228v3#A3.T2" target="_blank" rel="noopener">Paper · Table 2, RoBERTa-base</a>
+</section>
+
+<section class="slide" id="parameters" data-title="What gets trained" hidden>
+<div class="slide-head"><h2 tabindex="-1">What changes during training?</h2><p class="lead">Both methods start with the same matrix <math aria-label="W zero"><msub><mi mathvariant="normal">W</mi><mn>0</mn></msub></math>.</p></div>
+<div class="two method-pair">
+<div class="card stack"><h3>Full fine-tuning</h3>
+<math class="formula" display="block" aria-label="W equals W zero plus delta W"><mrow><mi mathvariant="normal">W</mi><mo>=</mo><msub><mi mathvariant="normal">W</mi><mn>0</mn></msub><mo>+</mo><mi mathvariant="normal" data-upright>Δ</mi><mi mathvariant="normal">W</mi></mrow></math>
+<div class="matrix-row" aria-label="One large trainable update"><div class="matrix original" data-block="base"></div><span aria-hidden="true">+</span><div class="matrix editable full-matrix" data-block="full"></div></div>
+<p>Train an update with one entry for every weight.</p><div class="param-number"><strong>16,777,216</strong><span>trainable values</span></div></div>
+<div class="card blue stack"><h3>LoRA</h3>
+<math class="formula" display="block" aria-label="W equals W zero plus alpha over r times B A"><mrow><mi mathvariant="normal">W</mi><mo>=</mo><msub><mi mathvariant="normal">W</mi><mn>0</mn></msub><mo>+</mo><mfrac><mi mathvariant="normal">α</mi><mi mathvariant="normal">r</mi></mfrac><mi mathvariant="normal">B</mi><mi mathvariant="normal">A</mi></mrow></math>
+<div class="matrix-row" aria-label="Two small trainable factors"><div class="matrix original" data-block="base"></div><span aria-hidden="true">+</span><div class="matrix editable factor-b" data-block="b"></div><span aria-hidden="true">×</span><div class="matrix editable factor-a" data-block="a"></div></div>
+<p>Keep the base weights fixed. Train two smaller matrices whose product supplies the update.</p><div class="param-number"><strong id="slide-parameters">65,536</strong><span id="slide-param-share">0.39% as many</span></div></div>
+</div>
+<div class="source-row"><span class="reading">One 4,096 × 4,096 matrix. Colored cells show where each method trains values. Shapes are illustrative.</span><div class="rank-control field"><label for="slide-rank">LoRA rank <output id="slide-rank-value" for="slide-rank">8</output></label><input type="range" id="slide-rank" min="0" max="5" value="1" step="1"></div></div>
+</section>
+
+<section class="slide" id="directions" data-title="A new direction" hidden>
+<div class="slide-head"><h2 tabindex="-1">When a direction has no close match</h2><p class="lead">Read down the outlined column. Each square compares the strongest tuned direction with one original direction.</p></div>
+<div class="two heat-comparison">
+<div class="card heat-card stack"><div class="chart-header"><h3>Familiar update</h3><span class="heat-value" id="aligned-value"></span></div><div class="heat-figure" id="aligned-chart"></div><p class="small">One dark square marks a near-perfect match with an original direction.</p></div>
+<div class="card heat-card stack"><div class="chart-header"><h3>Mixed update</h3><span class="heat-value rose-text" id="mixed-value"></span></div><div class="heat-figure intruder-heat" id="mixed-chart"></div><p class="small">The strongest direction has only weak-to-moderate matches.</p></div>
+</div>
+<p class="takeaway">The paper calls a strong direction with no close match an <strong>intruder dimension</strong>.</p>
+<p class="reading">Illustrative matrices. Darker blue means a better match. <a href="https://arxiv.org/html/2410.21228v3#S3" target="_blank" rel="noopener">Paper · Section 3</a></p>
+</section>
+
+<section class="slide" id="findings" data-title="What a model keeps" hidden>
+<div class="slide-head"><h2 tabindex="-1">After one task, LoRA forgot less here.</h2><p class="lead">Both models did well at spotting duplicate questions. The authors also tested them on text like the original training data.</p></div>
+<div class="card chart-card">
+<div class="chart-header"><h3>Error on original-style text</h3><span class="small">Lower is better</span></div>
+<div id="retention-chart" class="retention-chart" role="list" aria-label="Pseudo-loss in the duplicate-question experiment"></div>
+</div>
+<p class="takeaway">LoRA kept more of the original ability in this example. The paper also found exceptions at higher learning rates.</p>
+<a class="reading" href="https://arxiv.org/html/2410.21228v3#S4.F6" target="_blank" rel="noopener">Paper · Figure 6b, pre-training pseudo-loss</a>
+</section>
+
+<section class="slide" id="intervention" data-title="Turning down an intruder" hidden>
+<div class="slide-head"><h2 tabindex="-1">What if we weaken an intruder?</h2><p class="lead">The authors cut the strength of the top intruder in each affected matrix by 30%, then tested the same model again.</p></div>
+<div class="card chart-card intervention-card" role="group" aria-label="Effect of retaining 70 percent intruder strength across three tasks">
+<div class="intervention-head"><span>New task</span><span>Accuracy change</span><span>Reduction in forgetting</span></div>
+<div id="intervention-chart" class="intervention-chart"></div>
+<div class="intervention-foot"><span></span><div class="tick-labels"><span>−2%</span><span>0</span><span>+2%</span></div><div class="tick-labels"><span>0</span><span>40%</span></div></div>
+</div>
+<p class="takeaway">Detecting duplicate questions showed the largest reduction in forgetting. Task accuracy stayed the same to the reported precision.</p>
+<p class="reading">Relative changes vs. the tuned model before the edit. <a href="https://arxiv.org/html/2410.21228v3#A7.T3" target="_blank" rel="noopener">Paper · Table 3, RoBERTa-base, LoRA rank 8</a></p>
+</section>
+
+<section class="slide" id="sequence" data-title="Several tasks in a row" hidden>
+<div class="slide-head"><h2 tabindex="-1">Six tasks later, LoRA forgot more.</h2><p class="lead">After each new task, the authors retested the model on the first one.</p></div>
+<div class="card chart-card sequence-card">
+<div class="chart-header"><h3>Accuracy on Task 1</h3><div class="legend chart-legend"><span><i class="legend-mark full"></i>Full fine-tuning</span><span><i class="legend-mark lora"></i>Merged LoRA, rank 8</span></div></div>
+<div id="sequence-chart" class="sequence-chart"></div>
+</div>
+<p class="takeaway">Full fine-tuning retained more of Task 1 after the later updates. In this experiment, each LoRA update was merged before training the next task.</p>
+<p class="reading">Approximate values read from <a href="https://arxiv.org/html/2410.21228v3#S5.F9" target="_blank" rel="noopener">Paper · Figure 9a</a>. Task 1 is judging whether a statement follows from another.</p>
+</section>
+
+<section class="slide" id="decision" data-title="What would you measure?" hidden>
+<div class="slide-head"><h2 tabindex="-1">How would you catch forgetting?</h2><p class="lead">After each update, run two sets of tests on the same checkpoint.</p></div>
+<div class="evaluation-diagram" aria-label="After training the updated model, test both the new task and earlier tasks">
+<div class="card train-card stack"><h3>Train on the new task</h3></div>
+<div class="evaluation-fork" aria-hidden="true"></div>
+<div class="two test-pair"><div class="card blue stack"><h3>Check the new skill</h3><p>Did accuracy improve on the task we just trained?</p></div><div class="card stack"><h3>Recheck earlier skills</h3><p>Did accuracy fall on tasks the model already knew?</p></div></div>
+</div>
+<p class="takeaway">Track both scores after every new task.</p>
+</section>
+
+<section class="slide hero cover" id="takeaway" data-title="Takeaway and lab" hidden>
+<h2 tabindex="-1">Measure what the model learns<br>and what it keeps.</h2>
+<p class="lead">Try the direction experiment and compare the paper’s results across tasks.</p>
+<div class="actions"><a class="button primary" href="lora-lab.html">Open the class lab</a><a class="button" href="https://arxiv.org/html/2410.21228v3" target="_blank" rel="noopener">Paper and appendices</a></div>
+</section>
+</div></div>
+
+<footer class="deckfoot" aria-label="Presentation controls"><div class="actions"><button class="button slim nav-arrow" type="button" id="prev" aria-label="Previous slide" title="Previous slide"><span class="arrow-icon" aria-hidden="true"></span></button><span class="position" id="position" aria-live="polite"></span></div><nav class="pager" id="pager" aria-label="Jump to slide"></nav><div class="actions"><button class="button slim" type="button" id="demo-control" hidden>Pause demo</button><button class="button slim primary nav-arrow" type="button" id="next" aria-label="Next slide" title="Next slide"><span class="arrow-icon" aria-hidden="true"></span></button></div></footer>
+</main>
+<dialog id="outline" aria-labelledby="outline-label"><div class="stack"><div class="figure-title"><h3 id="outline-label">Presentation outline</h3><form method="dialog"><button class="button slim">Close</button></form></div><ol id="outline-list"></ol></div></dialog>
+<dialog id="notes" aria-labelledby="notes-label"><div class="stack"><div class="figure-title"><h3 id="notes-label">Presenter notes</h3><form method="dialog"><button class="button slim">Close</button></form></div><p class="small" id="notes-time"></p><p id="notes-text"></p><p class="reading"><kbd>←</kbd> <kbd>→</kbd> navigate · <kbd>N</kbd> notes · <kbd>O</kbd> outline</p></div></dialog>
+<script>"use strict";
+
+const $ = (selector, root = document) => root.querySelector(selector);
+const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+const number = (value, digits = 2) => Number(value).toFixed(digits);
+const signed = (value) => (value > 0 ? "+" : value < 0 ? "−" : "") + number(Math.abs(value), 1) + "%";
+const tasks = [
+  "Does it follow?", "Same meaning", "Sentiment", "Social situations", "Pronouns", "Fact-checking"
+];
+const strengthLabels = [0.1, 0.3, 0.5, 0.7, 0.9, 1];
+const intervention = {
+  QQP: [[-3.3,-52.0],[-1.6,-50.6],[-0.6,-45.0],[0,-33.2],[0.1,-13.0],[0,0]],
+  MNLI: [[-5.1,-24.7],[-1.9,-23.1],[-0.6,-19.8],[-0.2,-14.5],[0,-5.9],[0,0]],
+  FEVER: [[-5.6,-14.6],[-1,-15.3],[0.7,-13.4],[1.3,-9.7],[0.6,-4],[0,0]]
+};
+
+function segment(group, value, callback) {
+  function select(next) {
+    for (const button of $$("button", group)) {
+      button.setAttribute("aria-pressed", String(button.dataset.value === String(next)));
+    }
+    callback(next);
+  }
+  group.addEventListener("click", event => {
+    const button = event.target.closest("button[data-value]");
+    if (button) select(button.dataset.value);
+  });
+  select(value);
+  return select;
+}
+
+const baseSpectrum = [1.60, 1.45, 1.30, 1.15, 1.00, 0.85, 0.70, 0.55];
+const hadamard = [[1,1,1,1],[1,-1,1,-1],[1,1,-1,-1],[1,-1,-1,1]];
+function diagonal(values) {
+  return values.map((value, i) => values.map((_, j) => i === j ? value : 0));
+}
+
+function toyWeights(rank, magnitude, rotation) {
+  const base = diagonal(baseSpectrum);
+  const weights = base.map(row => [...row]);
+  const angle = rotation * Math.PI / 180;
+  for (let column = 0; column < rank; column++) {
+    const direction = baseSpectrum.map((_, i) => i < 4
+      ? (i === column ? Math.cos(angle) : 0)
+      : Math.sin(angle) * hadamard[column][i - 4] / 2);
+    const coefficient = magnitude * (1 - 0.13 * column);
+    for (let i = 0; i < weights.length; i++) {
+      for (let j = 0; j < weights.length; j++) {
+        weights[i][j] += coefficient * direction[i] * direction[j];
+      }
+    }
+  }
+  return weights;
+}
+
+// Jacobi diagonalization. The toy weights are symmetric positive definite,
+// so their eigenvalues and eigenvectors are also singular values and vectors.
+function spectralDecomposition(weights) {
+  const matrix = weights.map(row => [...row]);
+  const count = matrix.length;
+  const vectors = diagonal(Array(count).fill(1));
+  for (let step = 0; step < count * count * 24; step++) {
+    let first = 0, second = 1, largest = 0;
+    for (let i = 0; i < count; i++) {
+      for (let j = i + 1; j < count; j++) {
+        if (Math.abs(matrix[i][j]) > largest) {
+          [first, second, largest] = [i, j, Math.abs(matrix[i][j])];
+        }
+      }
+    }
+    if (largest < 1e-12) break;
+    const p = first, q = second;
+    const angle = Math.atan2(2 * matrix[p][q], matrix[q][q] - matrix[p][p]) / 2;
+    const c = Math.cos(angle), s = Math.sin(angle);
+    const pp = matrix[p][p], qq = matrix[q][q], pq = matrix[p][q];
+    for (let i = 0; i < count; i++) {
+      if (i !== p && i !== q) {
+        const [ip, iq] = [matrix[i][p], matrix[i][q]];
+        matrix[i][p] = matrix[p][i] = c * ip - s * iq;
+        matrix[i][q] = matrix[q][i] = s * ip + c * iq;
+      }
+      const [vp, vq] = [vectors[i][p], vectors[i][q]];
+      vectors[i][p] = c * vp - s * vq;
+      vectors[i][q] = s * vp + c * vq;
+    }
+    matrix[p][p] = c*c*pp - 2*c*s*pq + s*s*qq;
+    matrix[q][q] = s*s*pp + 2*c*s*pq + c*c*qq;
+    matrix[p][q] = matrix[q][p] = 0;
+  }
+  return matrix.map((row, i) => {
+    const direction = vectors.map(vector => vector[i]);
+    return {sigma:row[i], direction, similarity:Math.max(...direction.map(Math.abs))};
+  }).sort((first, second) => second.sigma - first.sigma);
+}
+
+function setupHeat(root, onSelect, showNumbers = true) {
+  const count = baseSpectrum.length;
+  root.style.setProperty("--n", count);
+  let cells = [];
+  let spectrum = [];
+  let flags = [];
+  let selected = 0;
+  for (let row = 0; row < count; row++) {
+    for (let column = 0; column < count; column++) {
+      const cell = document.createElement("button");
+      cell.type = "button";
+      cell.tabIndex = row + column ? -1 : 0;
+      cell.classList.toggle("textless", !showNumbers);
+      cell.addEventListener("click", () => select(row, column));
+      cell.addEventListener("keydown", event => {
+        const delta = {ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[1,0]}[event.key];
+        if (!delta) return;
+        event.preventDefault();
+        const nextRow = Math.max(0, Math.min(count - 1, row + delta[0]));
+        const nextCol = Math.max(0, Math.min(count - 1, column + delta[1]));
+        select(nextRow, nextCol);
+        cells[nextRow * count + nextCol].focus();
+      });
+      root.append(cell);
+      cells.push(cell);
+    }
+  }
+  function select(row, column) {
+    selected = column;
+    cells.forEach((cell, index) => {cell.tabIndex = index === row * count + column ? 0 : -1;});
+    paint();
+  }
+  function paint() {
+    cells.forEach((cell, index) => {
+      const column = index % count, row = Math.floor(index / count);
+      const value = Math.abs(spectrum[column].direction[row]);
+      const shade = Math.round(95 - 53*value);
+      cell.style.setProperty("--cell", "hsl(222 48% " + shade + "%)");
+      cell.style.setProperty("--fg", value > 0.63 ? "#fff" : "#292b40");
+      cell.textContent = number(value, 2);
+      cell.classList.toggle("flag", flags[column]);
+      cell.classList.toggle("active", selected === column);
+      cell.setAttribute("aria-label", "Base direction " + (row + 1) + ", tuned direction " + (column + 1) + ", absolute cosine " + number(value));
+    });
+    onSelect(selected, spectrum[selected], flags[selected]);
+  }
+  return (next, threshold, top) => {
+    spectrum = next;
+    flags = spectrum.map((point, index) => index < top && point.similarity < threshold);
+    paint();
+    return flags.filter(Boolean).length;
+  };
+}
+
+function paperReplay(root, onChange = () => {}) {
+  const slider = $("[data-lambda]", root);
+  let task = "QQP";
+  function render() {
+    const i = Number(slider.value), lambda = strengthLabels[i];
+    const [accuracy, forgetting] = intervention[task][i];
+    const strength = root.dataset.strengthFormat === "percent" ? Math.round(lambda * 100) + "%" : number(lambda, 1);
+    $("[data-strength]", root).textContent = strength;
+    slider.setAttribute("aria-valuetext", strength);
+    $("[data-accuracy]", root).textContent = signed(accuracy);
+    $("[data-forgetting]", root).textContent = signed(forgetting);
+    const preset = $("[data-replay-preset]", root);
+    if (preset) {
+      const showPercent = root.dataset.strengthFormat === "percent";
+      preset.textContent = i === 3
+        ? (showPercent ? "Restore 100%" : "Restore λ = 1.0")
+        : (showPercent ? "Try 70% strength" : "Try λ = 0.7");
+    }
+    onChange({task,lambda,accuracy,forgetting,index:i});
+  }
+  const selectTask = segment($("[data-paper-task]", root), task, next => {task = next; render();});
+  slider.addEventListener("input", render);
+  $("[data-replay-preset]", root)?.addEventListener("click", () => {
+    slider.value = Number(slider.value) === 3 ? 5 : 3;
+    render();
+  });
+  return (nextTask, index) => {
+    slider.value = index;
+    selectTask(nextTask);
+  };
+}
+
+function bindQuiz(root) {
+  const answer = $("[data-answer]", root);
+  for (const button of $$("button[data-choice]", root)) {
+    button.addEventListener("click", () => {
+      const correct = button.dataset.choice === "right";
+      $$("button[data-choice]", root).forEach(option => option.setAttribute("aria-pressed", String(option === button)));
+      answer.textContent = correct ? root.dataset.correct : root.dataset.retry;
+      answer.hidden = false;
+    });
+  }
+}
+
+const slides = $$(".slide");
+const cue = [
+  ["0:00–0:45 · Jingyu", "Ask whether a similar test score makes two models interchangeable. We will look at scores, what the updates change inside the model, and what the model keeps over time."],
+  ["0:45–2:00 · Jingyu", "Point across all three rows. Full fine-tuning and LoRA are within one percentage point on these tasks. These descriptive results come from the paper’s test sets."],
+  ["2:00–4:00 · Jingyu", "Gray is the shared starting matrix. Blue represents trainable values. Full fine-tuning has one flexible update. LoRA gets an update from multiplying two thin factors. The slider shows how their trainable parameter count grows with rank."],
+  ["4:00–6:30 · Jingyu", "Compare the outlined first columns. The left example has a dark square for a perfect match. The closest match on the right is 0.54, below the illustrative 0.65 cutoff. The paper uses SVD and absolute cosine similarity for this comparison. Hand off to Weiran."],
+  ["6:30–8:30 · Weiran", "Read the three bars left to right. After training on duplicate questions, both adapted methods have higher pseudo-loss on original-style text than the base model. LoRA scores lower than full fine-tuning on this error metric. The paper reports exceptions at higher learning rates."],
+  ["8:30–11:00 · Weiran", "Read the top row across. For duplicate questions, accuracy changed by 0.0% at the reported precision, and fine-tuning-induced forgetting fell by 33.2%. Point down the other two rows to show the pattern. Weakening a neighboring familiar direction increased forgetting in the paper’s comparison experiment."],
+  ["11:00–12:30 · Weiran", "The chart follows only Task 1, inference. Both models start at about 87% just after learning it. Moving right adds later training tasks but always retests Task 1. At the end, the lines are about 74% and 61%. Values are rounded from Figure 9a."],
+  ["12:30–14:00 · Both", "Point to the two tests and ask for one concrete earlier skill the class would want to retain. Explain that both tests run on each updated model."],
+  ["14:00–15:00 · Both", "Share the public lab link. The first two activities compute an illustrative matrix example. The last activity uses published paper measurements."]
+];
+const stage = $("#stage"), canvas = $("#canvas");
+const topControls = $(".top"), bottomControls = $(".deckfoot");
+function resizeDeck() {
+  const width = stage.clientWidth, height = stage.clientHeight;
+  const top = topControls.offsetHeight + 12;
+  const bottom = bottomControls.offsetHeight + 12;
+  const portrait = width / height < 1.04;
+  const scale = Math.min(width / (portrait ? 640 : 1400), Math.max(1,height - top - bottom) / (portrait ? 790 : 690));
+  canvas.classList.toggle("portrait", portrait);
+  canvas.style.setProperty("--scale", String(scale));
+  canvas.style.setProperty("--canvas-width", width / scale + "px");
+  canvas.style.setProperty("--canvas-height", height / scale + "px");
+  canvas.style.setProperty("--clear-top", top / scale + "px");
+  canvas.style.setProperty("--clear-bottom", bottom / scale + "px");
+}
+const deckResize = new ResizeObserver(resizeDeck);
+[stage,topControls,bottomControls].forEach(element => deckResize.observe(element));
+resizeDeck();
+
+const previous = $("#prev"), next = $("#next"), demoControl = $("#demo-control");
+let current = 0;
+const markers = slides.map((slide, index) => {
+  const head = slide.querySelector(".slide-head");
+  if (head) head.dataset.num = String(index + 1).padStart(2, "0") + " / " + String(slides.length).padStart(2, "0");
+  const dot = document.createElement("button");
+  dot.type = "button";
+  dot.setAttribute("aria-label", slide.dataset.title);
+  dot.title = slide.dataset.title;
+  dot.onclick = () => showSlide(index);
+  $("#pager").append(dot);
+  const li = document.createElement("li");
+  const menu = document.createElement("button");
+  menu.type = "button";
+  menu.className = "button";
+  menu.textContent = (index + 1) + ". " + slide.dataset.title;
+  menu.onclick = () => {$("#outline").close(); showSlide(index);};
+  li.append(menu);
+  $("#outline-list").append(li);
+  return [dot, menu];
+});
+
+const rankOptions = [4,8,16,32,64,128];
+const matrixBlocks = $$("[data-block]").map(block => {
+  const kind = block.dataset.block;
+  const columns = kind === "b" ? 4 : 6;
+  const rows = kind === "a" ? 4 : 6;
+  block.style.setProperty("--columns", columns);
+  block.style.setProperty("--rows", rows);
+  const cells = [];
+  for (let index = 0; index < rows * columns; index++) {
+    const cell = document.createElement("i");
+    cell.style.setProperty("--delay", index);
+    block.append(cell);
+    cells.push(cell);
+  }
+  return {kind,columns,cells};
+});
+const rankSlider = $("#slide-rank");
+function setRank(index) {
+  rankSlider.value = index;
+  const rank = rankOptions[index];
+  const count = 8192 * rank;
+  const visible = [1,1,2,3,4,4][index];
+  rankSlider.setAttribute("aria-valuetext", String(rank));
+  $("#slide-rank-value").textContent = rank;
+  $("#slide-parameters").textContent = count.toLocaleString("en-US");
+  $("#slide-param-share").textContent = number(100 * count / 16777216) + "% as many";
+  for (const {kind,columns,cells} of matrixBlocks) {
+    cells.forEach((cell, i) => {
+      const row = Math.floor(i / columns), column = i % columns;
+      const active = kind === "a" ? row < visible : kind === "b" ? column < visible : true;
+      cell.classList.toggle("active", active);
+    });
+  }
+}
+rankSlider.oninput = () => setRank(Number(rankSlider.value));
+setRank(1);
+
+const accuracy = [
+  {task:"Duplicate questions", description:"Do two questions ask the same thing?", full:91.52, lora:90.93},
+  {task:"Sentiment", description:"Is the review positive or negative?", full:94.38, lora:94.72},
+  {task:"Inference", description:"Does the second statement follow?", full:87.45, lora:87.04}
+];
+
+$("#accuracy-chart").innerHTML = accuracy.map(({task,description,full,lora}) => {
+  const bars = [[full,"full","Full fine-tuning"],[lora,"lora","LoRA"]].map(([value,kind,label]) =>
+    '<div class="accuracy-measure"><div class="chart-track" aria-hidden="true"><span class="chart-bar ' + kind + '" style="--value:' + value + '%"></span></div><strong aria-label="' + label + ' ' + number(value) + ' percent">' + number(value) + '%</strong></div>'
+  ).join("");
+  return '<div class="accuracy-row" role="listitem"><div><strong>' + task + '</strong><p class="small">' + description + '</p></div><div class="accuracy-bars">' + bars + '</div></div>';
+}).join("");
+
+function drawComparisonHeat(id, mode) {
+  const spectrum = spectralDecomposition(toyWeights(1,2.6,mode === "aligned" ? 0 : 90));
+  const peak = number(spectrum[0].similarity);
+  $("#" + mode + "-value").textContent = "Best match " + peak;
+  const cells = [];
+  for (let row = 0; row < spectrum.length; row++) {
+    spectrum.forEach((point,column) => {
+      const level = Math.round(96 - 52 * Math.abs(point.direction[row]));
+      const delay = column + Math.floor(row / 2);
+      cells.push('<i style="--level:' + level + '%;--reveal:' + delay + '"></i>');
+    });
+  }
+  $(id).innerHTML =
+    '<div class="chart-heat" role="img" aria-label="Eight by eight direction similarity matrix. The strongest tuned direction is in the first column, with a best match of ' + peak + ' out of 1.">' +
+    cells.join("") + '<span class="first-column" aria-hidden="true"></span></div>';
+}
+drawComparisonHeat("#aligned-chart","aligned");
+drawComparisonHeat("#mixed-chart","mixed");
+
+const lossExample = [
+  {name:"Original model", value:1.50, shown:"≈1.50", kind:"base"},
+  {name:"LoRA, rank 8", value:5.41, shown:"5.41", kind:"lora"},
+  {name:"Full fine-tuning", value:6.02, shown:"6.02", kind:"full"}
+];
+$("#retention-chart").innerHTML = lossExample.map(({name,value,shown,kind}) =>
+  '<div class="retention-row" role="listitem"><strong>' + name + '</strong><div class="chart-track" aria-hidden="true"><span class="chart-bar ' + kind + '" style="--value:' + value / 6.5 * 100 + '%"></span></div><strong class="end-label">' + shown + '</strong></div>'
+).join("");
+
+const effectTasks = [["QQP","Duplicate questions"],["MNLI","Inference"],["FEVER","Fact-checking"]];
+const strengthIndex = strengthLabels.indexOf(0.7);
+$("#intervention-chart").innerHTML = effectTasks.map(([key, name]) => {
+  const [accuracyChange, forgettingChange] = intervention[key][strengthIndex];
+  const reduction = -forgettingChange;
+  return '<div class="intervention-row"><strong>' + name + '</strong>' +
+    '<div class="effect-cell"><div class="dot-axis" aria-hidden="true"><i class="effect-dot" style="--pos:' + (50 + accuracyChange * 25) + '%"></i></div><strong>' + signed(accuracyChange) + '</strong></div>' +
+    '<div class="effect-cell"><div class="chart-track" aria-hidden="true"><span class="chart-bar lora" style="--value:' + reduction / 40 * 100 + '%"></span></div><strong>' + number(reduction,1) + '%</strong></div></div>';
+}).join("");
+
+const stages = [
+  ["Inference"],["Duplicate","questions"],["Sentiment"],
+  ["Social","reasoning"],["Pronouns"],["Fact-checking"]
+];
+const retest = [
+  {name:"Full fine-tuning",color:"#4d5567",scores:[87,77,78,78,78,74]},
+  {name:"LoRA, rank 8",color:"#416ab5",scores:[87,77,73,75,70,61]}
+];
+const sequence = $("#sequence-chart");
+const lineChart = document.createElement("canvas");
+lineChart.setAttribute("role","img");
+lineChart.setAttribute("aria-label", "Approximate Task 1 accuracy by successive training task. " +
+  retest.map(({name,scores}) => name + ": " + scores.join(", ") + " percent.").join(" "));
+sequence.append(lineChart);
+let sequenceProgress = 1, sequenceFrame = 0;
+function drawSequence() {
+  const width = sequence.clientWidth, height = sequence.clientHeight;
+  if (!width || !height) return;
+  const dpr = window.devicePixelRatio || 1;
+  const pixelWidth = Math.round(width * dpr), pixelHeight = Math.round(height * dpr);
+  if (lineChart.width !== pixelWidth) lineChart.width = pixelWidth;
+  if (lineChart.height !== pixelHeight) lineChart.height = pixelHeight;
+  const ctx = lineChart.getContext("2d");
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,width,height);
+  const narrow = canvas.classList.contains("portrait");
+  const left = 48, right = narrow ? 66 : 98, top = 27, bottom = 61;
+  const plotHeight = height - top - bottom;
+  const plotWidth = width - left - right;
+  const x = index => left + 16 + index * ((plotWidth - 16) / (stages.length - 1));
+  const y = value => top + (90 - value) * plotHeight / 30;
+  ctx.font = (narrow ? 16 : 18) + "px Inter, Segoe UI, Arial, sans-serif";
+  ctx.textBaseline = "middle";
+  for (const tick of [60,70,80,90]) {
+    ctx.beginPath();
+    ctx.strokeStyle = "#e1e5ed";
+    ctx.lineWidth = 1;
+    ctx.moveTo(left,y(tick));
+    ctx.lineTo(width-right+12,y(tick));
+    ctx.stroke();
+    ctx.fillStyle = "#565e72";
+    ctx.textAlign = "right";
+    ctx.fillText(String(tick) + "%",left-7,y(tick));
+  }
+  stages.forEach((labels,index) => {
+    const tick = x(index);
+    ctx.fillStyle = "#565e72";
+    ctx.textAlign = "center";
+    labels.forEach((label,row) => ctx.fillText(label,tick,height - bottom + 19 + row * 18));
+  });
+  for (const data of retest) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0,0,x((stages.length - 1) * sequenceProgress) + 5,height);
+    ctx.clip();
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.strokeStyle = data.color;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    data.scores.forEach((score,index) => {
+      if (index === 0) ctx.moveTo(x(index),y(score));
+      else ctx.lineTo(x(index),y(score));
+    });
+    ctx.stroke();
+    data.scores.forEach((score,index) => {
+      ctx.fillStyle = data.color;
+      ctx.beginPath();
+      ctx.arc(x(index),y(score),4.5,0,Math.PI*2);
+      ctx.fill();
+    });
+    ctx.restore();
+    ctx.textAlign = "left";
+    ctx.font = "600 " + (narrow ? 15 : 20) + "px Inter, Segoe UI, Arial, sans-serif";
+    ctx.fillStyle = data.color;
+    ctx.globalAlpha = Math.min(1,Math.max(0,(sequenceProgress - 0.85) / 0.15));
+    ctx.fillText("≈" + data.scores.at(-1) + "%",x(stages.length-1)+9,y(data.scores.at(-1)));
+    ctx.globalAlpha = 1;
+  }
+}
+new ResizeObserver(drawSequence).observe(sequence);
+// Canvas text does not trigger web-font loading; load the glyphs it needs, then redraw.
+if (document.fonts) {
+  Promise.all(["18px Inter","600 20px Inter"].map(font => document.fonts.load(font, "≈0123456789%"))).then(drawSequence, () => {});
+  document.fonts.addEventListener("loadingdone", drawSequence);
+}
+function playSequence() {
+  sequenceProgress = reducedMotion.matches ? 1 : 0;
+  drawSequence();
+  if (sequenceProgress === 1) return;
+  const start = performance.now();
+  function step(now) {
+    const elapsed = Math.min(1,(now - start) / 850);
+    sequenceProgress = 1 - (1 - elapsed) ** 2;
+    drawSequence();
+    if (elapsed < 1) sequenceFrame = requestAnimationFrame(step);
+  }
+  sequenceFrame = requestAnimationFrame(step);
+}
+window.addEventListener("beforeprint", () => {
+  cancelAnimationFrame(sequenceFrame);
+  sequenceProgress = 1;
+  drawSequence();
+});
+
+const demos = {
+  parameters: [{run:() => setRank(1)}, {delay:1800,run:() => setRank(2)}, {delay:1000,run:() => setRank(4)}, {delay:1800,run:() => setRank(1)}]
+};
+let actions = [], position = 0, demoTimer = null, paused = false;
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+function updateDemoButton() {
+  demoControl.hidden = !actions.length;
+  demoControl.textContent = position >= actions.length ? "Replay demo" : paused ? "Play demo" : "Pause demo";
+}
+function stopTimer() {
+  clearTimeout(demoTimer);
+  demoTimer = null;
+}
+function scheduleDemo() {
+  stopTimer();
+  updateDemoButton();
+  if (paused || position >= actions.length || $("dialog[open]")) return;
+  demoTimer = setTimeout(() => {
+    actions[position].run();
+    position++;
+    scheduleDemo();
+  }, actions[position].delay);
+}
+function resetDemo({play = !reducedMotion.matches} = {}) {
+  stopTimer();
+  actions = demos[slides[current].id] || [];
+  position = 0;
+  paused = !play;
+  if (actions.length) {
+    actions[0].run();
+    position = 1;
+  }
+  scheduleDemo();
+}
+demoControl.onclick = () => {
+  if (position >= actions.length) resetDemo({play:true});
+  else {
+    paused = !paused;
+    scheduleDemo();
+  }
+};
+function overrideDemo(event) {
+  if (!event.isTrusted || !actions.length) return;
+  position = actions.length;
+  scheduleDemo();
+}
+canvas.addEventListener("input", overrideDemo);
+
+function showSlide(index, {writeHash = true, moveFocus = true} = {}) {
+  const nextIndex = Math.max(0, Math.min(slides.length - 1, index));
+  const changed = current !== nextIndex || !$("#position").textContent;
+  current = nextIndex;
+  slides.forEach((slide, i) => {
+    slide.hidden = i !== current;
+    for (const button of markers[i]) {
+      if (i === current) button.setAttribute("aria-current", "step");
+      else button.removeAttribute("aria-current");
+    }
+  });
+  const slide = slides[current];
+  if (writeHash) history.replaceState(null, "", "#" + slide.id);
+  $("#position").textContent = (current + 1) + " / " + slides.length;
+  previous.disabled = current === 0;
+  next.disabled = current === slides.length - 1;
+  [$("#notes-time").textContent, $("#notes-text").textContent] = cue[current];
+  if (moveFocus) slide.querySelector("h1,h2").focus({preventScroll:true});
+  if (changed) {
+    cancelAnimationFrame(sequenceFrame);
+    if (slide.id === "sequence") playSequence();
+    resetDemo();
+  }
+}
+function readSlide(moveFocus) {
+  const index = slides.findIndex(slide => "#" + slide.id === location.hash);
+  showSlide(Math.max(0,index), {writeHash:false, moveFocus});
+}
+previous.onclick = () => showSlide(current - 1);
+next.onclick = () => showSlide(current + 1);
+function openDialog(dialog) {
+  stopTimer();
+  dialog.showModal();
+}
+$$("dialog").forEach(dialog => dialog.addEventListener("close", scheduleDemo));
+document.addEventListener("keydown", event => {
+  if (event.altKey || event.ctrlKey || event.metaKey || $("dialog[open]") || event.target.closest("input,textarea,select,[contenteditable],.heat")) return;
+  const destination = {ArrowLeft:current-1,ArrowRight:current+1,PageDown:current+1,PageUp:current-1,Home:0,End:slides.length-1};
+  if (event.key in destination || (event.key === " " && !event.target.closest("button,a"))) {
+    event.preventDefault();
+    showSlide(event.key === " " ? current+1 : destination[event.key]);
+  }
+  if (event.key.toLowerCase() === "n") openDialog($("#notes"));
+  if (event.key.toLowerCase() === "o") openDialog($("#outline"));
+});
+window.addEventListener("hashchange", () => readSlide(true));
+readSlide(false);
+
+</script>
+</body>
+</html>
