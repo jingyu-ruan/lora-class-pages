@@ -118,97 +118,7 @@ details p{margin-top:8px}
 .chart-note{min-height:2.5rem}
 @media(max-width:800px){.workspace{grid-template-columns:1fr}.lab-shell{width:calc(100% - 26px)}}
 @media(max-width:460px){.viz-pair{grid-template-columns:1fr}.jump{justify-content:flex-start}.jump .segments{gap:0}.jump .segments a{padding-inline:6px;font-size:.77rem}.lab-footer{flex-direction:column}.heat{gap:2px}}
-
-/* ---- Lab polish: typography, hierarchy, hands-on controls ---- */
-:root{font-family:"Inter","Segoe UI",system-ui,-apple-system,Arial,sans-serif;font-feature-settings:"cv11","ss01";--line:#e3e4e8;--muted:#535766}
-body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-size:1.0625rem;line-height:1.55}
-h1,h2,h3{letter-spacing:-.03em;font-weight:700;color:var(--ink)}
-h3{font-weight:650;letter-spacing:-.02em}
-.top{position:relative;z-index:5}
-.lab-shell{width:min(100% - 48px,1240px)}
-.lab-hero{padding:clamp(48px,7vw,96px) clamp(18px,5vw,64px);gap:18px;box-shadow:0 1px 2px #1b1b2106,0 18px 50px #1b1f3112}
-.lab-hero h1{font-size:clamp(3rem,6.8vw,6rem);letter-spacing:-.04em;line-height:1}
-.lab-hero .lead{color:#454957;font-size:clamp(1.1rem,1.9vw,1.38rem)}
-.lab-hero .actions{gap:10px;margin-top:4px}
-.lab-hero .button{min-height:48px;padding-inline:20px;border-radius:13px;font-size:.97rem}
-.lab-hero .small{font-weight:550;letter-spacing:.01em}
-/* sticky step nav */
-.jump{margin-top:22px;padding:10px 0;border-bottom:1px solid var(--line)}
-.jump .segments{counter-reset:step;background:#fff;box-shadow:0 1px 2px #1b1b2108,0 6px 18px #1b1f310d}
-.jump .segments a{counter-increment:step;display:inline-flex;align-items:center;gap:7px;min-height:36px;padding-inline:12px;font-size:.9rem}
-.jump .segments a::before{content:counter(step);display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#e9ebf0;color:#4a4e5b;font-size:.72rem;font-weight:700;transition:background .2s,color .2s}
-.jump .segments a[aria-current=location]{background:var(--blue-soft);border-color:#d6e3ff;color:var(--blue);box-shadow:none}
-.jump .segments a[aria-current=location]::before{background:var(--blue);color:#fff}
-/* modules */
-main{counter-reset:module}
-.module{counter-increment:module;padding:clamp(48px,6.5vw,88px) 0;gap:clamp(18px,2.2vw,28px)}
-.module-heading{gap:12px;max-width:800px}
-.module-heading::before{content:"Step " counter(module) " of 4";width:fit-content;padding:5px 11px;border-radius:999px;background:var(--blue-soft);border:1px solid #d6e3ff;color:var(--blue);font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
-.module h2{font-size:clamp(2.2rem,4.2vw,3.6rem);line-height:1.04}
-.module .lead{font-size:clamp(1.05rem,1.6vw,1.2rem);color:var(--muted)}
-.workspace{gap:18px;grid-template-columns:minmax(280px,.72fr) minmax(0,1.28fr)}
-/* control panel vs. results panel */
-.card{border-color:var(--line);box-shadow:0 1px 2px #1b1b2107,0 10px 30px #1b1f310c;padding:clamp(18px,2.2vw,30px)}
-.workspace>.card:first-child{background:#f7f7f6;box-shadow:none;gap:18px}
-.workspace>.card:first-child>h3,.workspace>.card:first-child>.small:first-child{display:flex;align-items:center;gap:9px;font-size:.8rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
-.workspace>.card:first-child>h3::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 4px var(--blue-soft)}
-.workspace>.card:last-child{gap:16px}
-.workspace>.card:last-child h3{font-size:clamp(1.3rem,2vw,1.6rem)}
-.card.soft{background:#f6f6f5;border-color:#ececea}
-.card .card{box-shadow:none}
-details.card{padding-block:16px}
-summary{font-size:.95rem;color:#3a3e4c;list-style-position:outside}
-details[open] summary{margin-bottom:4px}
-details p{color:var(--muted);font-size:.97rem}
-/* fields and sliders */
-.field{gap:4px}
-.field label{font-size:.95rem;font-weight:600;color:#2c2f3a}
-.field output{min-width:3.2em;text-align:center;padding:2px 8px;border-radius:8px;background:#fff;border:1px solid #dfe5f5;font-size:.9rem}
-input[type=range]{-webkit-appearance:none;appearance:none;height:28px;margin:2px 0;background:transparent}
-input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:99px;background:linear-gradient(90deg,var(--blue) var(--fill,0%),#dcdfe6 var(--fill,0%))}
-input[type=range]::-moz-range-track{height:6px;border-radius:99px;background:#dcdfe6}
-input[type=range]::-moz-range-progress{height:6px;border-radius:99px;background:var(--blue)}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:#fff;border:2px solid var(--blue);box-shadow:0 1px 4px #1b1f3133;transition:transform .15s var(--ease)}
-input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid var(--blue);box-shadow:0 1px 4px #1b1f3133}
-input[type=range]:hover::-webkit-slider-thumb,input[type=range]:active::-webkit-slider-thumb{transform:scale(1.15)}
-input[type=range]:focus-visible{outline:none}
-input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px #5275c655}
-.segments{background:#ebebea;border-color:#e2e2e0}
-.segments button{min-height:36px;padding-inline:12px;font-size:.88rem}
-.button{min-height:44px;border-radius:12px}
-.button.primary{box-shadow:0 1px 2px #0003,0 6px 16px #18191c22}
-/* heatmap + results */
-.heat{gap:5px}
-.heat button{border-radius:6px}
-.heat button.flag{border:2px solid #c47a92}
-.sigma-list button{font-size:.78rem}
-.data-readout{background:#f7f8fb;border-color:#e6e9f1;color:#3a3e4c}
-.callout{border-left:4px solid var(--blue);border-radius:10px;padding:14px 16px}
-.badge{font-size:.8rem;padding:5px 11px}
-.metric{font-size:clamp(2rem,4.2vw,3.4rem);font-weight:700;letter-spacing:-.04em;color:var(--ink)}
-.metric-label{font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
-.card.blue .metric{color:var(--blue)}
-.metric.bump{animation:bump .45s var(--ease)}
-@keyframes bump{0%{color:var(--blue);transform:translateY(-2px)}100%{transform:none}}
-table{font-size:.94rem}
-th,td{padding:10px 12px}
-thead th{font-size:.76rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-tr.selected td,tr.selected th{background:var(--blue-soft);color:var(--blue);font-weight:700}
-/* quiz */
-#reflection .card{gap:16px}
-#reflection .card h3{font-size:clamp(1.2rem,1.9vw,1.5rem)}
-[data-quiz] .button{min-height:48px;padding-inline:18px}
-[data-quiz] .button[aria-pressed=true]{border-width:2px}
-[data-quiz][data-state=right] .button[aria-pressed=true]{background:#ecf7ef;border-color:#5f9f73;color:#245c35}
-[data-quiz][data-state=wrong] .button[aria-pressed=true]{background:var(--rose-soft);border-color:#c47a92;color:var(--rose)}
-[data-quiz][data-state=right] [data-answer]{background:#ecf7ef;border-color:#cfe6d6;border-left-color:#5f9f73;color:#245c35}
-[data-quiz][data-state=wrong] [data-answer]{background:var(--rose-soft);border-color:#f2dbe3;border-left-color:#c47a92;color:#7c2f45}
-.lab-footer{padding:32px 0 48px}
-@media(max-width:800px){.workspace{grid-template-columns:1fr}.lab-shell{width:calc(100% - 28px)}}
-@media(max-width:460px){.jump .segments a::before{display:none}.lab-hero .button{min-height:44px}}
 </style>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap">
 </head>
 <body>
 <a class="button skip" href="#main">Skip to lab</a>
@@ -482,7 +392,6 @@ function bindQuiz(root) {
       const correct = button.dataset.choice === "right";
       $$("button[data-choice]", root).forEach(option => option.setAttribute("aria-pressed", String(option === button)));
       answer.textContent = correct ? root.dataset.correct : root.dataset.retry;
-      root.dataset.state = correct ? "right" : "wrong";
       answer.hidden = false;
     });
   }
@@ -607,43 +516,6 @@ function highlightSection() {
 }
 window.addEventListener("hashchange", highlightSection);
 highlightSection();
-
-// Scroll-spy: highlight the step currently in view.
-if ("IntersectionObserver" in window) {
-  const spy = new IntersectionObserver(entries => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
-      for (const link of jumpLinks) {
-        if (entry.target.id && link.hash === "#" + entry.target.id) link.setAttribute("aria-current", "location");
-        else link.removeAttribute("aria-current");
-      }
-    }
-  }, {rootMargin: "-35% 0px -60% 0px"});
-  $$(".module, .lab-hero").forEach(section => spy.observe(section));
-}
-
-// Filled slider tracks; also refresh after buttons set values programmatically.
-const ranges = $$("input[type=range]");
-function syncFills() {
-  for (const range of ranges) {
-    const min = Number(range.min || 0), max = Number(range.max || 100);
-    range.style.setProperty("--fill", ((Number(range.value) - min) / (max - min) * 100) + "%");
-  }
-}
-document.addEventListener("input", syncFills);
-document.addEventListener("click", syncFills);
-syncFills();
-
-// Brief emphasis when a result number changes.
-const bump = new MutationObserver(records => {
-  for (const {target} of records) {
-    const metric = target.nodeType === 1 ? target : target.parentElement;
-    metric.classList.remove("bump");
-    void metric.offsetWidth;
-    metric.classList.add("bump");
-  }
-});
-$$(".metric").forEach(metric => bump.observe(metric, {childList: true, characterData: true, subtree: true}));
 </script>
 </body>
 </html>

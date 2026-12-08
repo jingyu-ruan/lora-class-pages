@@ -243,90 +243,7 @@ html.presentation,body{height:100dvh}
 @keyframes effect-reveal{from{opacity:0;left:50%}to{opacity:1;left:var(--pos)}}
 @keyframes fork-reveal{from{opacity:0;transform:scaleY(.2)}to{opacity:1;transform:scaleY(1)}}
 
-/* ---- Presentation polish: typography, spacing, projector contrast ---- */
-:root{font-family:"Inter","Segoe UI",system-ui,-apple-system,Arial,sans-serif;font-feature-settings:"cv11","ss01";--line:#e2e3e7;--muted:#525665}
-body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
-.slide [tabindex="-1"]:focus{outline:none}
-.slide{gap:22px;padding-inline:72px;background:radial-gradient(ellipse at 100% 0%,#e7eefc 0%,transparent 38%),radial-gradient(ellipse at 0% 100%,#f7eef1 0%,transparent 34%),#fafaf9}
-.slide h1,.slide h2{font-weight:700;letter-spacing:-.022em;color:var(--ink)}
-.slide h2{font-size:60px;line-height:1.06}
-.slide h3{font-weight:650;letter-spacing:-.018em;color:var(--ink)}
-.slide-head{gap:12px;max-width:1180px}
-.slide-head::before{content:attr(data-num);display:flex;align-items:center;gap:12px;font-size:15px;font-weight:700;letter-spacing:.14em;color:var(--blue)}
-.slide-head::after{content:none}
-.slide .lead{font-size:27px;line-height:1.4;color:var(--muted);max-width:58ch;font-weight:450}
-.slide .card{padding:26px 30px;border-color:#e2e3e7;border-radius:24px;box-shadow:0 1px 2px #1b1b2108,0 12px 32px #1b1f3110}
-.slide .card.blue{background:#f1f5ff;border-color:#d9e3fb}
-.slide .takeaway{position:relative;padding:15px 24px 15px 30px;font-size:23px;line-height:1.4;font-weight:550;color:#22304f;background:#fff;border:1px solid #dbe3f3;border-radius:16px;box-shadow:inset 6px 0 0 var(--blue),0 6px 20px #1b1f3109}
-.slide .takeaway strong{color:var(--rose)}
-.slide>.reading,.slide>a.reading{font-size:16px;color:#6a6e7b;text-decoration-color:#c5c8d1;text-decoration-thickness:1px;max-width:none}
-.slide .reading a{text-decoration-color:#c5c8d1;text-decoration-thickness:1px}
-/* cover slides */
-.cover h1{font-size:96px;line-height:1.02;letter-spacing:-.035em}
-.cover h1 span{font-weight:500;letter-spacing:-.02em;color:#3a3e4c;margin-top:.22em}
-.cover .lead{font-size:29px;color:#464a58;max-width:34ch}
-#opening .presenters{font-size:24px;font-weight:600;padding-top:22px;border-top:1px solid #1b1f3120;min-width:420px}
-#opening .presenters span{font-weight:450}
-#takeaway h2{font-size:66px;text-align:center;line-height:1.08}
-#takeaway .actions{gap:14px}
-#takeaway .button{min-height:56px;padding-inline:24px;border-radius:14px}
-/* chart typography */
-.chart-header h3{font-size:28px}
-.chart-legend{font-size:18px;font-weight:550}
-.legend-mark{width:24px;height:8px}
-.accuracy-row>div:first-child>strong,.retention-row>strong,.intervention-row>strong{font-weight:650;letter-spacing:-.01em}
-.accuracy-measure strong,.effect-cell strong,.end-label{font-weight:700;font-size:22px}
-.chart-track{background:#e9ecf2}
-.accuracy-row .chart-track{height:15px}
-.intervention-head{font-size:18px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
-.intervention-row:first-child strong{color:var(--blue)}
-.tick-labels{font-size:15px;font-weight:550}
-/* parameters slide */
-.method-pair{gap:22px}
-.method-pair .card{gap:16px}
-.formula{font-size:34px;min-height:0;padding:8px 18px;border-radius:14px;background:#f4f5f8;width:fit-content;margin:0}
-.card.blue .formula{background:#e3ebfc}
-math{font-family:"Cambria Math","STIX Two Math","Latin Modern Math","Times New Roman",serif}
-math mi{font-family:Georgia,"Times New Roman",serif;font-style:italic}
-math mi[data-upright]{font-style:normal}
-.matrix-row{height:104px;gap:14px}
-.matrix{height:94px;width:94px}
-.matrix.factor-a{height:56px}.matrix.factor-b{width:56px}
-.param-number strong{font-size:54px;font-weight:750;letter-spacing:-.025em}
-.param-number span{font-size:19px;font-weight:550}
-.card.blue .param-number strong{color:var(--blue)}
-.source-row .reading{font-size:16px}
-/* directions slide */
-.heat-figure{width:min(100%,232px)}
-.heat-comparison .card{padding-block:22px;gap:12px}
-.heat-value{font-size:22px;font-weight:700}
-.heat-card .small{font-size:17px}
-/* decision slide */
-.evaluation-diagram .train-card{background:var(--ink);border-color:var(--ink)}
-.evaluation-diagram .train-card h3{color:#fff}
-.test-pair h3{font-size:30px}
-/* deck controls */
-.position{font-size:.95rem;font-weight:600;font-variant-numeric:tabular-nums}
-.top .brand{color:#3a3e4c}
-/* staggered entrance for slide bodies */
-.slide:not([hidden])>:is(.card,.two,.takeaway,.reading,.source-row){animation:heading-reveal .5s var(--ease) both}
-.slide:not([hidden])>:is(.card,.two,.source-row){animation-delay:.08s}
-.slide:not([hidden])>.takeaway{animation-delay:.2s}
-.slide:not([hidden])>.reading{animation-delay:.26s}
-.portrait .slide{padding-inline:29px}
-.portrait .slide h2{font-size:46px}
-.portrait .slide-head::before{font-size:14px}
-.portrait .formula{font-size:28px;padding:6px 12px}
-.portrait .matrix-row{height:70px}
-.portrait .matrix{height:59px;width:59px}
-.portrait .matrix.factor-a{height:38px}.portrait .matrix.factor-b{width:38px}
-.portrait .param-number strong{font-size:33px}
-.portrait .heat-figure{width:min(100%,217px)}
-.portrait .slide .takeaway{font-size:18px;padding:14px 18px 14px 22px}
-@media print{.slide{background:#fff}.slide-head::before{color:#3355a0}}
 </style>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap">
 </head>
 <body>
 <a class="button skip" href="#deck">Skip to slide</a>
@@ -352,14 +269,14 @@ math mi[data-upright]{font-style:normal}
 </section>
 
 <section class="slide" id="parameters" data-title="What gets trained" hidden>
-<div class="slide-head"><h2 tabindex="-1">What changes during training?</h2><p class="lead">Both methods start with the same matrix <math aria-label="W zero"><msub><mi mathvariant="normal">W</mi><mn>0</mn></msub></math>.</p></div>
+<div class="slide-head"><h2 tabindex="-1">What changes during training?</h2><p class="lead">Both methods start with the same matrix <math aria-label="W zero"><msub><mi>W</mi><mn>0</mn></msub></math>.</p></div>
 <div class="two method-pair">
 <div class="card stack"><h3>Full fine-tuning</h3>
-<math class="formula" display="block" aria-label="W equals W zero plus delta W"><mrow><mi mathvariant="normal">W</mi><mo>=</mo><msub><mi mathvariant="normal">W</mi><mn>0</mn></msub><mo>+</mo><mi mathvariant="normal" data-upright>Δ</mi><mi mathvariant="normal">W</mi></mrow></math>
+<math class="formula" display="block" aria-label="W equals W zero plus delta W"><mrow><mi>W</mi><mo>=</mo><msub><mi>W</mi><mn>0</mn></msub><mo>+</mo><mi mathvariant="normal">Δ</mi><mi>W</mi></mrow></math>
 <div class="matrix-row" aria-label="One large trainable update"><div class="matrix original" data-block="base"></div><span aria-hidden="true">+</span><div class="matrix editable full-matrix" data-block="full"></div></div>
 <p>Train an update with one entry for every weight.</p><div class="param-number"><strong>16,777,216</strong><span>trainable values</span></div></div>
 <div class="card blue stack"><h3>LoRA</h3>
-<math class="formula" display="block" aria-label="W equals W zero plus alpha over r times B A"><mrow><mi mathvariant="normal">W</mi><mo>=</mo><msub><mi mathvariant="normal">W</mi><mn>0</mn></msub><mo>+</mo><mfrac><mi mathvariant="normal">α</mi><mi mathvariant="normal">r</mi></mfrac><mi mathvariant="normal">B</mi><mi mathvariant="normal">A</mi></mrow></math>
+<math class="formula" display="block" aria-label="W equals W zero plus alpha over r times B A"><mrow><mi>W</mi><mo>=</mo><msub><mi>W</mi><mn>0</mn></msub><mo>+</mo><mfrac><mi>α</mi><mi>r</mi></mfrac><mi>B</mi><mi>A</mi></mrow></math>
 <div class="matrix-row" aria-label="Two small trainable factors"><div class="matrix original" data-block="base"></div><span aria-hidden="true">+</span><div class="matrix editable factor-b" data-block="b"></div><span aria-hidden="true">×</span><div class="matrix editable factor-a" data-block="a"></div></div>
 <p>Keep the base weights fixed. Train two smaller matrices whose product supplies the update.</p><div class="param-number"><strong id="slide-parameters">65,536</strong><span id="slide-param-share">0.39% as many</span></div></div>
 </div>
@@ -655,8 +572,6 @@ resizeDeck();
 const previous = $("#prev"), next = $("#next"), demoControl = $("#demo-control");
 let current = 0;
 const markers = slides.map((slide, index) => {
-  const head = slide.querySelector(".slide-head");
-  if (head) head.dataset.num = String(index + 1).padStart(2, "0") + " / " + String(slides.length).padStart(2, "0");
   const dot = document.createElement("button");
   dot.type = "button";
   dot.setAttribute("aria-label", slide.dataset.title);
@@ -843,11 +758,6 @@ function drawSequence() {
   }
 }
 new ResizeObserver(drawSequence).observe(sequence);
-// Canvas text does not trigger web-font loading; load the glyphs it needs, then redraw.
-if (document.fonts) {
-  Promise.all(["18px Inter","600 20px Inter"].map(font => document.fonts.load(font, "≈0123456789%"))).then(drawSequence, () => {});
-  document.fonts.addEventListener("loadingdone", drawSequence);
-}
 function playSequence() {
   sequenceProgress = reducedMotion.matches ? 1 : 0;
   drawSequence();
