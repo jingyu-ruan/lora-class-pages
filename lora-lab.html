@@ -1,0 +1,649 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A browser lab on low-rank adaptation, singular vectors and forgetting for Vanderbilt DS 5690.">
+<title>LoRA Spectral Lab | DS 5690</title>
+<style>:root{color-scheme:light;--bg:#fdfdfc;--surface:#fff;--soft:#f5f5f4;--line:#e8e8e6;--text:#21222a;--muted:#575a66;--ink:#15161a;--blue:#3355a0;--blue-soft:#e8efff;--rose:#a23e59;--rose-soft:#faeaf0;--gold:#6a531b;--gold-soft:#f6eed8;--radius:22px;--shadow:0 1px 2px #1b1b2106,0 7px 22px #18182407;--ease:cubic-bezier(.22,.8,.32,1);font:100%/1.5 "Inter","Geist","Segoe UI",Arial,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text)}
+button,input,select{font:inherit}
+button{cursor:pointer}
+a{color:inherit;text-underline-offset:.24em}
+[hidden]{display:none!important}
+button:disabled{opacity:.42;cursor:default}
+:focus-visible{outline:3px solid #5275c6;outline-offset:4px}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{line-height:1.04;letter-spacing:-.055em;font-weight:600}
+h1{font-size:clamp(3rem,6.5vw,6.6rem)}
+h2{font-size:clamp(2.3rem,4.5vw,4.55rem)}
+h3{font-size:clamp(1.2rem,2vw,1.7rem);letter-spacing:-.04em}
+p{max-width:65ch}
+small,.small{font-size:.86rem;color:var(--muted)}
+.skip{position:fixed;left:12px;top:12px;z-index:10;transform:translateY(-150%)}
+.skip:focus{transform:none}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;width:min(100%,1530px);margin:auto;padding:13px clamp(16px,3vw,44px);min-height:67px}
+.brand{display:inline-flex;align-items:center;gap:10px;font-size:.92rem;font-weight:650;text-decoration:none;white-space:nowrap}
+.mark{width:25px;height:25px;display:grid;place-items:center;grid-template-columns:repeat(3,4px);gap:2px;justify-content:center;align-items:center;border:1px solid #dcdcdc;border-radius:8px;background:#fff;box-shadow:var(--shadow)}
+.mark i{display:block;width:4px;border-radius:2px;background:#20232c;height:11px}
+.mark i:first-child{height:6px}.mark i:last-child{height:15px}
+.top-actions,.actions,.segments,.meta,.legend{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.button{display:inline-flex;align-items:center;justify-content:center;gap:.45em;min-height:42px;padding:8px 15px;background:#fff;border:1px solid #dededc;border-radius:12px;color:var(--ink);font-size:.9rem;font-weight:600;text-decoration:none;box-shadow:0 1px 2px #2222220a;transition:background .18s,transform .2s var(--ease),border-color .18s}
+.button:hover{background:#f3f3f2;border-color:#c6c6c5}
+.button:active:not(:disabled){transform:scale(.97)}
+.button.primary{background:#18191c;color:#fff;border-color:#18191c}
+.button.primary:hover{background:#383a44}
+.button.slim{min-height:36px;padding:6px 11px}
+.segments{display:inline-flex;gap:3px;width:fit-content;padding:4px;border:1px solid var(--line);border-radius:13px;background:var(--soft)}
+.segments button,.segments a{background:transparent;border:1px solid transparent;text-decoration:none;color:#50535d;min-height:33px;padding:4px 10px;border-radius:9px;font-weight:600;font-size:.86rem;transition:background .2s var(--ease),color .2s}
+.segments button[aria-pressed=true],.segments a[aria-current=location]{background:#fff;border-color:#e5e5e4;color:#171921;box-shadow:0 1px 3px #21212612}
+.segments button:hover,.segments a:hover{color:#171921;background:#fff9}
+.kicker{font-size:.82rem;font-weight:700;letter-spacing:.10em;text-transform:uppercase;color:var(--muted)}
+.lead{font-size:clamp(1.05rem,2vw,1.4rem);color:var(--muted);line-height:1.47}
+.stack{display:grid;gap:13px;align-content:start}
+.hero{background:radial-gradient(ellipse at 100% 0%,#b9cbf4 0%,#cbd9f8 13%,transparent 42%),radial-gradient(ellipse at 2% 103%,#e7bac4 0%,#eed1d3 12%,transparent 40%),radial-gradient(ellipse at 45% 110%,#e8dfbe 0%,#efe8d1 15%,transparent 47%),#f7f6f3;border:1px solid #eeece8;border-radius:30px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:clamp(15px,2.1vw,29px);min-width:0}
+.card.soft{background:var(--soft);box-shadow:none}
+.card.blue{background:#f2f6ff;border-color:#e4eaff}
+.card.rose{background:#fff6f8;border-color:#f2e4e9}
+.field{display:grid;gap:6px}
+.field label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.94rem;font-weight:635}
+.field output{font-variant-numeric:tabular-nums;color:var(--blue);font-weight:675}
+input[type=range]{width:100%;accent-color:#303c62;cursor:pointer;margin:5px 0;min-height:24px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.figure-title{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:8px}
+.metric{font-size:clamp(1.75rem,4vw,3.65rem);letter-spacing:-.064em;line-height:1.1;font-weight:620;font-variant-numeric:tabular-nums}
+.metric-label{font-size:.88rem;font-weight:600;color:var(--muted)}
+.badge{display:inline-flex;align-items:center;width:fit-content;padding:4px 9px;border-radius:999px;border:1px solid var(--line);background:var(--soft);color:#555762;font-size:.77rem;font-weight:650;letter-spacing:.01em}
+.badge.blue{background:var(--blue-soft);border-color:#d6e3ff;color:var(--blue)}
+.badge.rose{background:var(--rose-soft);border-color:#f5dce5;color:var(--rose)}
+.badge.gold{background:var(--gold-soft);border-color:#eee1bd;color:var(--gold)}
+.mono,code,kbd{font-family:"IBM Plex Mono",Consolas,monospace}
+kbd{display:inline-block;border:1px solid #dfdfde;border-radius:5px;padding:0 .35em;background:#fff;color:#50535d;font-size:.8rem;margin-inline:2px}
+.callout{padding:13px 15px;border-radius:12px;background:#eef2fa;color:#323d56;border:1px solid #e4eaf5;font-size:.94rem}
+.callout strong{color:#232d46}
+.reading{font-size:.85rem;color:var(--muted)}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums;font-size:.9rem}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-weight:660}
+thead{background:var(--soft)}
+tr.selected td{background:#eef3ff;font-weight:650}
+dialog{width:min(540px,calc(100vw - 24px));max-height:85dvh;overflow:auto;border:1px solid var(--line);border-radius:var(--radius);background:#fff;color:var(--text);padding:22px;box-shadow:0 20px 90px #14182732}
+dialog::backdrop{background:#20232b45;backdrop-filter:blur(3px)}
+dialog[open]{animation:enter .23s var(--ease) both}
+@keyframes enter{from{opacity:0;transform:translateY(8px) scale(.991)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes fill{from{transform:scaleX(.1);opacity:.3}to{transform:scaleX(1);opacity:1}}
+.heat{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px;max-width:100%}
+.heat button{display:grid;place-items:center;aspect-ratio:1;width:100%;padding:0;min-width:0;border:1px solid #ffffffa0;border-radius:5px;background:var(--cell);color:var(--fg,#27273a);font-size:clamp(.51rem,1.15vw,.81rem);font-variant-numeric:tabular-nums;transition:background .24s var(--ease);line-height:1}
+.heat button.flag{border-color:#c47a92}
+.heat button.active{box-shadow:inset 0 0 0 2px #394d87}
+.heat button:hover,.heat button:focus-visible{z-index:1;outline:2px solid #5275c6;outline-offset:0}
+.heat button.textless{color:transparent}
+.swatch{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:0;background:#607fc1}
+.swatch.rose{background:#fff0f4;border:1px solid #bd6d89}
+.bar-track{height:10px;background:#edeef1;border-radius:99px;overflow:hidden}
+.bar{height:100%;background:#5d7abb;border-radius:inherit;transform-origin:left;transition:width .42s var(--ease);animation:fill .5s var(--ease) both}
+.bar.gray{background:#838793}.bar.pink{background:#be758c}
+.nums{font-variant-numeric:tabular-nums}
+.inline-math{font-family:Georgia,serif;font-style:italic;letter-spacing:0}
+.footer{color:var(--muted);font-size:.85rem}
+@media(max-width:650px){.two,.three{grid-template-columns:1fr}.top{flex-wrap:wrap}.button.slim{min-height:38px}.card{border-radius:17px}.hero{border-radius:21px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+.lab-shell{width:min(100% - 40px,1280px);margin:auto}
+.lab-hero{padding:clamp(34px,5.8vw,76px) clamp(16px,5vw,64px);display:grid;gap:13px;justify-items:center;text-align:center}
+.lab-hero h1{font-size:clamp(3.05rem,6.7vw,6.25rem)}
+.lab-hero p{max-width:53ch}
+.lab-hero .actions{justify-content:center}
+.jump{position:sticky;top:0;z-index:4;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(15px);padding:10px 0;border-bottom:1px solid var(--line);display:flex;justify-content:center}
+.module{scroll-margin-top:76px;margin:0;padding:clamp(35px,5.2vw,69px) 0;border-bottom:1px solid var(--line);display:grid;gap:clamp(15px,2vw,24px)}
+.module-heading{display:grid;gap:9px}
+.module h2{font-size:clamp(2.35rem,4.4vw,4.05rem)}
+.module .lead{font-size:clamp(1rem,1.7vw,1.18rem)}
+.workspace{display:grid;grid-template-columns:minmax(260px,.76fr) minmax(0,1.24fr);gap:13px;align-items:start}
+.viz-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,.48fr);align-items:start;gap:16px}
+.sigma-list{display:grid;gap:5px}
+.sigma-list button{display:grid;grid-template-columns:1.35em minmax(30px,1fr) 2.55em;align-items:center;gap:7px;border:1px solid transparent;background:transparent;border-radius:8px;width:100%;font-size:.75rem;padding:3px 4px;color:var(--text);text-align:left}
+.sigma-list button:hover,.sigma-list button.active{background:#edf2ff;border-color:#dce6fe}
+.sigma-list button .bar-track{height:7px}
+.lined{display:grid;gap:12px}
+.lab-footer{display:flex;justify-content:space-between;align-items:flex-start;gap:15px;padding:24px 0 36px}
+summary{cursor:pointer;font-weight:640}
+details p{margin-top:8px}
+.data-readout{padding:10px 13px;border:1px solid var(--line);border-radius:12px;background:#fff;min-height:44px}
+.export-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.scenario .metric{font-size:clamp(1.75rem,4vw,3.3rem)}
+.chart-note{min-height:2.5rem}
+@media(max-width:800px){.workspace{grid-template-columns:1fr}.lab-shell{width:calc(100% - 26px)}}
+@media(max-width:460px){.viz-pair{grid-template-columns:1fr}.jump{justify-content:flex-start}.jump .segments{gap:0}.jump .segments a{padding-inline:6px;font-size:.77rem}.lab-footer{flex-direction:column}.heat{gap:2px}}
+
+/* ---- Lab polish: typography, hierarchy, hands-on controls ---- */
+:root{font-family:"Inter","Segoe UI",system-ui,-apple-system,Arial,sans-serif;font-feature-settings:"cv11","ss01";--line:#e3e4e8;--muted:#535766}
+body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-size:1.0625rem;line-height:1.55}
+h1,h2,h3{letter-spacing:-.03em;font-weight:700;color:var(--ink)}
+h3{font-weight:650;letter-spacing:-.02em}
+.top{position:relative;z-index:5}
+.lab-shell{width:min(100% - 48px,1240px)}
+.lab-hero{padding:clamp(48px,7vw,96px) clamp(18px,5vw,64px);gap:18px;box-shadow:0 1px 2px #1b1b2106,0 18px 50px #1b1f3112}
+.lab-hero h1{font-size:clamp(3rem,6.8vw,6rem);letter-spacing:-.04em;line-height:1}
+.lab-hero .lead{color:#454957;font-size:clamp(1.1rem,1.9vw,1.38rem)}
+.lab-hero .actions{gap:10px;margin-top:4px}
+.lab-hero .button{min-height:48px;padding-inline:20px;border-radius:13px;font-size:.97rem}
+.lab-hero .small{font-weight:550;letter-spacing:.01em}
+/* sticky step nav */
+.jump{margin-top:22px;padding:10px 0;border-bottom:1px solid var(--line)}
+.jump .segments{counter-reset:step;background:#fff;box-shadow:0 1px 2px #1b1b2108,0 6px 18px #1b1f310d}
+.jump .segments a{counter-increment:step;display:inline-flex;align-items:center;gap:7px;min-height:36px;padding-inline:12px;font-size:.9rem}
+.jump .segments a::before{content:counter(step);display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#e9ebf0;color:#4a4e5b;font-size:.72rem;font-weight:700;transition:background .2s,color .2s}
+.jump .segments a[aria-current=location]{background:var(--blue-soft);border-color:#d6e3ff;color:var(--blue);box-shadow:none}
+.jump .segments a[aria-current=location]::before{background:var(--blue);color:#fff}
+/* modules */
+main{counter-reset:module}
+.module{counter-increment:module;padding:clamp(48px,6.5vw,88px) 0;gap:clamp(18px,2.2vw,28px)}
+.module-heading{gap:12px;max-width:800px}
+.module-heading::before{content:"Step " counter(module) " of 4";width:fit-content;padding:5px 11px;border-radius:999px;background:var(--blue-soft);border:1px solid #d6e3ff;color:var(--blue);font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.module h2{font-size:clamp(2.2rem,4.2vw,3.6rem);line-height:1.04}
+.module .lead{font-size:clamp(1.05rem,1.6vw,1.2rem);color:var(--muted)}
+.workspace{gap:18px;grid-template-columns:minmax(280px,.72fr) minmax(0,1.28fr)}
+/* control panel vs. results panel */
+.card{border-color:var(--line);box-shadow:0 1px 2px #1b1b2107,0 10px 30px #1b1f310c;padding:clamp(18px,2.2vw,30px)}
+.workspace>.card:first-child{background:#f7f7f6;box-shadow:none;gap:18px}
+.workspace>.card:first-child>h3,.workspace>.card:first-child>.small:first-child{display:flex;align-items:center;gap:9px;font-size:.8rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.workspace>.card:first-child>h3::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 4px var(--blue-soft)}
+.workspace>.card:last-child{gap:16px}
+.workspace>.card:last-child h3{font-size:clamp(1.3rem,2vw,1.6rem)}
+.card.soft{background:#f6f6f5;border-color:#ececea}
+.card .card{box-shadow:none}
+details.card{padding-block:16px}
+summary{font-size:.95rem;color:#3a3e4c;list-style-position:outside}
+details[open] summary{margin-bottom:4px}
+details p{color:var(--muted);font-size:.97rem}
+/* fields and sliders */
+.field{gap:4px}
+.field label{font-size:.95rem;font-weight:600;color:#2c2f3a}
+.field output{min-width:3.2em;text-align:center;padding:2px 8px;border-radius:8px;background:#fff;border:1px solid #dfe5f5;font-size:.9rem}
+input[type=range]{-webkit-appearance:none;appearance:none;height:28px;margin:2px 0;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:99px;background:linear-gradient(90deg,var(--blue) var(--fill,0%),#dcdfe6 var(--fill,0%))}
+input[type=range]::-moz-range-track{height:6px;border-radius:99px;background:#dcdfe6}
+input[type=range]::-moz-range-progress{height:6px;border-radius:99px;background:var(--blue)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:#fff;border:2px solid var(--blue);box-shadow:0 1px 4px #1b1f3133;transition:transform .15s var(--ease)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid var(--blue);box-shadow:0 1px 4px #1b1f3133}
+input[type=range]:hover::-webkit-slider-thumb,input[type=range]:active::-webkit-slider-thumb{transform:scale(1.15)}
+input[type=range]:focus-visible{outline:none}
+input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px #5275c655}
+.segments{background:#ebebea;border-color:#e2e2e0}
+.segments button{min-height:36px;padding-inline:12px;font-size:.88rem}
+.button{min-height:44px;border-radius:12px}
+.button.primary{box-shadow:0 1px 2px #0003,0 6px 16px #18191c22}
+/* heatmap + results */
+.heat{gap:5px}
+.heat button{border-radius:6px}
+.heat button.flag{border:2px solid #c47a92}
+.sigma-list button{font-size:.78rem}
+.data-readout{background:#f7f8fb;border-color:#e6e9f1;color:#3a3e4c}
+.callout{border-left:4px solid var(--blue);border-radius:10px;padding:14px 16px}
+.badge{font-size:.8rem;padding:5px 11px}
+.metric{font-size:clamp(2rem,4.2vw,3.4rem);font-weight:700;letter-spacing:-.04em;color:var(--ink)}
+.metric-label{font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.card.blue .metric{color:var(--blue)}
+.metric.bump{animation:bump .45s var(--ease)}
+@keyframes bump{0%{color:var(--blue);transform:translateY(-2px)}100%{transform:none}}
+table{font-size:.94rem}
+th,td{padding:10px 12px}
+thead th{font-size:.76rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+tr.selected td,tr.selected th{background:var(--blue-soft);color:var(--blue);font-weight:700}
+/* quiz */
+#reflection .card{gap:16px}
+#reflection .card h3{font-size:clamp(1.2rem,1.9vw,1.5rem)}
+[data-quiz] .button{min-height:48px;padding-inline:18px}
+[data-quiz] .button[aria-pressed=true]{border-width:2px}
+[data-quiz][data-state=right] .button[aria-pressed=true]{background:#ecf7ef;border-color:#5f9f73;color:#245c35}
+[data-quiz][data-state=wrong] .button[aria-pressed=true]{background:var(--rose-soft);border-color:#c47a92;color:var(--rose)}
+[data-quiz][data-state=right] [data-answer]{background:#ecf7ef;border-color:#cfe6d6;border-left-color:#5f9f73;color:#245c35}
+[data-quiz][data-state=wrong] [data-answer]{background:var(--rose-soft);border-color:#f2dbe3;border-left-color:#c47a92;color:#7c2f45}
+.lab-footer{padding:32px 0 48px}
+@media(max-width:800px){.workspace{grid-template-columns:1fr}.lab-shell{width:calc(100% - 28px)}}
+@media(max-width:460px){.jump .segments a::before{display:none}.lab-hero .button{min-height:44px}}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap">
+</head>
+<body>
+<a class="button skip" href="#main">Skip to lab</a>
+<header class="top"><a href="#main" class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>DS 5690 / Class lab</a><div class="top-actions"><a class="button slim" href="https://arxiv.org/html/2410.21228v3" target="_blank" rel="noopener">Read the paper</a><a class="button slim primary" href="lora-slides.html">Open slides</a></div></header>
+<main class="lab-shell" id="main">
+<section class="hero lab-hero"><h1>LoRA Spectral Lab</h1><p class="lead">Find a direction the base model barely recognizes. Then see what happens when you turn it down.</p><div class="actions"><a class="button primary" href="#geometry">Start the experiment</a><a class="button" href="#replay">Review paper results</a></div><p class="small">Vanderbilt University · Group 6 · About 8 minutes</p></section>
+<nav class="jump" aria-label="Lab sections"><div class="segments"><a href="#geometry">Geometry</a><a href="#perturbation">Intervention</a><a href="#replay">Paper replay</a><a href="#reflection">Check your reasoning</a></div></nav>
+
+<section class="module" id="geometry" aria-labelledby="geometry-title">
+<div class="module-heading"><h2 id="geometry-title">Find a new direction.</h2><p class="lead">Switch between a familiar update and a mixed one. Look at the first heatmap column to see whether the strongest new direction matches something the base model already had.</p></div>
+<div class="workspace">
+<div class="card stack">
+<h3>Weight update</h3>
+<div class="segments" id="toy-presets" role="group" aria-label="Update presets"><button type="button" data-value="aligned">Familiar update</button><button type="button" data-value="mixed">Mixed update</button></div>
+<div class="field"><label for="toy-rank">Number of update directions (rank) <output for="toy-rank" id="rank-label">1</output></label><input type="range" id="toy-rank" min="1" max="4" step="1" value="1"></div>
+<div class="field"><label for="toy-mag">Update strength <output for="toy-mag" id="mag-label">2.60</output></label><input type="range" id="toy-mag" min="0" max="4" step="0.05" value="2.6"></div>
+<div class="field"><label for="toy-angle">How far to rotate the update <output for="toy-angle" id="angle-label">0°</output></label><input type="range" id="toy-angle" min="0" max="90" step="1" value="0"></div>
+<div class="field"><label for="toy-threshold">Flag matches below <output for="toy-threshold" id="threshold-label">0.65</output></label><input type="range" id="toy-threshold" min="0.35" max="0.95" step="0.01" value="0.65"></div>
+<div class="field"><label for="toy-top">Strongest directions to check <output for="toy-top" id="top-label">3</output></label><input type="range" id="toy-top" min="1" max="8" step="1" value="3"></div>
+<div class="export-row"><button type="button" id="record" class="button">Record result</button><button type="button" id="export" class="button" disabled>Download CSV</button></div>
+<p class="small" id="record-status" aria-live="polite">Record two settings to compare them in a spreadsheet.</p>
+</div>
+<div class="card stack">
+<div class="figure-title"><h3>Similarity and strength</h3><span class="badge rose" id="toy-count" aria-live="polite"></span></div>
+<p class="small">Each square shows how well an original direction (row) matches a direction after training (column). Dark blue means a strong match. Choose any square to see the best match in its column.</p>
+<div class="viz-pair"><div class="heat" id="lab-heat" role="group" aria-label="Absolute cosine similarity by base row and tuned column"></div><div class="stack"><p class="small"><strong>Direction strength</strong></p><div class="sigma-list" id="sigma-list"></div></div></div>
+<div class="legend small"><span><i class="swatch"></i>Stronger match</span><span><i class="swatch rose"></i>Flagged as unfamiliar</span></div>
+<p class="data-readout small" id="toy-selection" aria-live="polite"></p>
+<div class="callout"><strong>Try a smaller update.</strong> Choose Mixed update and lower the strength to 0.2. Does an unfamiliar direction still make it into the three strongest?</div>
+</div>
+</div>
+<details class="card soft"><summary>How this matrix example works</summary><p>The base weights form an 8 × 8 diagonal matrix with decreasing entries. The update is a weighted sum of outer products of up to four orthonormal directions. At positive strength, its rank equals the selected rank. The browser diagonalizes the resulting symmetric positive-definite matrix, whose eigenvectors and eigenvalues are also its singular vectors and values. It uses the maximum absolute cosine over all eight original directions. Compare this to the paper’s <a href="https://arxiv.org/html/2410.21228v3#S3" target="_blank" rel="noopener">Section 3</a>.</p></details>
+</section>
+
+<section class="module" id="perturbation" aria-labelledby="perturbation-title">
+<div class="module-heading"><h2 id="perturbation-title">Turn one direction down.</h2><p class="lead">Try half strength on the unfamiliar direction. Then do the same to a familiar direction and see which measurements change.</p></div>
+<div class="workspace">
+<div class="card stack">
+<h3>Intervention</h3>
+<div class="segments" id="target-mode" role="group" aria-label="Direction to scale"><button type="button" data-value="intruder">Unfamiliar direction</button><button type="button" data-value="control">Familiar direction</button></div>
+<div class="field"><label for="toy-lambda">Strength kept <output for="toy-lambda" id="toy-lambda-value">100%</output></label><input id="toy-lambda" type="range" min="0" max="1.5" step="0.05" value="1"></div>
+<div class="actions"><button class="button" type="button" id="toy-half">Try half strength</button><button class="button" type="button" id="toy-reset">Restore baseline</button></div>
+<p class="reading">Both tests start from the same 8 × 8 example matrix.</p>
+</div>
+<div class="card scenario stack">
+<div class="figure-title"><h3>What changed?</h3><span class="badge" id="edit-label"></span></div>
+<div class="two" aria-live="polite">
+<div class="card soft stack"><p class="metric-label">Distance from base</p><p class="metric" id="drift"></p><p class="small">How far the edited matrix moved from its original weights.</p></div>
+<div class="card soft stack"><p class="metric-label">Error on two sample inputs</p><p class="metric" id="probe"></p><p class="small">How much the edit changed their outputs.</p></div>
+</div>
+<p class="callout chart-note" id="toy-effect"></p>
+</div>
+</div>
+<details class="card soft"><summary>How these measurements work</summary><p>Distance from base is ‖W<sub>edited</sub> − W₀‖<sub>F</sub> / ‖W₀‖<sub>F</sub>. The two task probes use coordinate vectors e₁ and e₂. Their ideal outputs are the untouched tuned matrix’s outputs on those vectors. The mixed direction has zero projection on the probes by construction. These choices isolate the mechanism in a matrix. The next experiment uses the paper’s model and task measurements.</p></details>
+</section>
+
+<section class="module" id="replay" aria-labelledby="replay-title">
+<div class="module-heading"><h2 id="replay-title">Replay the paper’s results.</h2><p class="lead">Pick a task and keep 70% of the unfamiliar direction’s strength. Then try a stronger edit and see what happens to accuracy and forgetting.</p></div>
+<div class="workspace" id="lab-replay" data-strength-format="percent">
+<div class="card stack">
+<p class="small">RoBERTa-base with LoRA rank 8</p>
+<div class="segments" role="group" aria-label="Published dataset" data-paper-task><button type="button" data-value="QQP">Same meaning</button><button type="button" data-value="MNLI">Does it follow?</button><button type="button" data-value="FEVER">Fact-checking</button></div>
+<p class="small" id="lab-task-explainer"></p><div class="field"><label for="paper-lambda">Strength kept <output for="paper-lambda" data-strength></output></label><input id="paper-lambda" data-lambda type="range" min="0" max="5" step="1" value="5"></div>
+<div class="actions"><button type="button" class="button primary" data-replay-preset>Try λ = 0.7</button></div>
+<p class="reading">These settings come from the paper. At 100%, the tuned model is unchanged. <a href="https://arxiv.org/html/2410.21228v3#A7.T3" target="_blank" rel="noopener">Table 3</a></p>
+</div>
+<div class="card scenario stack">
+<div class="two" aria-live="polite"><div class="card soft stack"><p class="metric-label">Test accuracy change</p><p class="metric" data-accuracy></p></div><div class="card blue stack"><p class="metric-label">Forgetting change</p><p class="metric" data-forgetting></p></div></div>
+<p class="small">Relative percent changes versus the untouched tuned model. A negative value for forgetting means a reduction in forgetting induced by fine-tuning.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">Strength kept</th><th scope="col">Test accuracy</th><th scope="col">Forgetting</th></tr></thead><tbody id="paper-rows"></tbody></table></div>
+</div>
+</div>
+</section>
+
+<section class="module" id="reflection" aria-labelledby="reflection-title">
+<div class="module-heading"><h2 id="reflection-title">Check your reasoning.</h2><p class="lead">Use your runs to explain how two updates can differ even when they perform similarly on a target task.</p></div>
+<div class="card stack" data-quiz data-correct="Correct. The cutoff only changes which columns the detector flags. The weights and their singular values stay fixed." data-retry="Try changing only the cutoff while watching the singular values. It changes the classification rule applied to the same matrix.">
+<h3>What changes when you move only the matching cutoff?</h3><div class="actions"><button class="button" type="button" data-choice="wrong" aria-pressed="false">The weight matrix</button><button class="button" type="button" data-choice="right" aria-pressed="false">Which directions get flagged</button></div><p class="callout" data-answer aria-live="polite" hidden></p>
+</div>
+<div class="card stack" data-quiz data-correct="Correct. Forgetting caused by fine-tuning fell by 33.2%. The change in task accuracy rounded to zero." data-retry="Check the labels on the two metrics. The 33.2% refers to forgetting induced by fine-tuning. The reported change in task accuracy rounds to zero.">
+<h3>For the same-meaning task, what dropped by 33.2% when you kept 70% strength?</h3><div class="actions"><button class="button" type="button" data-choice="right" aria-pressed="false">Fine-tuning-induced forgetting</button><button class="button" type="button" data-choice="wrong" aria-pressed="false">Task accuracy</button></div><p class="callout" data-answer aria-live="polite" hidden></p>
+</div>
+</section>
+<footer class="lab-footer footer"><p>Jingyu Ruan and Weiran Yang · Vanderbilt University</p><p><a href="https://arxiv.org/html/2410.21228v3" target="_blank" rel="noopener">Shuttleworth et al. · NeurIPS 2025</a></p></footer>
+</main>
+<script>"use strict";
+
+const $ = (selector, root = document) => root.querySelector(selector);
+const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+const number = (value, digits = 2) => Number(value).toFixed(digits);
+const signed = (value) => (value > 0 ? "+" : value < 0 ? "−" : "") + number(Math.abs(value), 1) + "%";
+const tasks = [
+  "Does it follow?", "Same meaning", "Sentiment", "Social situations", "Pronouns", "Fact-checking"
+];
+const strengthLabels = [0.1, 0.3, 0.5, 0.7, 0.9, 1];
+const intervention = {
+  QQP: [[-3.3,-52.0],[-1.6,-50.6],[-0.6,-45.0],[0,-33.2],[0.1,-13.0],[0,0]],
+  MNLI: [[-5.1,-24.7],[-1.9,-23.1],[-0.6,-19.8],[-0.2,-14.5],[0,-5.9],[0,0]],
+  FEVER: [[-5.6,-14.6],[-1,-15.3],[0.7,-13.4],[1.3,-9.7],[0.6,-4],[0,0]]
+};
+
+function segment(group, value, callback) {
+  function select(next) {
+    for (const button of $$("button", group)) {
+      button.setAttribute("aria-pressed", String(button.dataset.value === String(next)));
+    }
+    callback(next);
+  }
+  group.addEventListener("click", event => {
+    const button = event.target.closest("button[data-value]");
+    if (button) select(button.dataset.value);
+  });
+  select(value);
+  return select;
+}
+
+const baseSpectrum = [1.60, 1.45, 1.30, 1.15, 1.00, 0.85, 0.70, 0.55];
+const hadamard = [[1,1,1,1],[1,-1,1,-1],[1,1,-1,-1],[1,-1,-1,1]];
+function diagonal(values) {
+  return values.map((value, i) => values.map((_, j) => i === j ? value : 0));
+}
+
+function toyWeights(rank, magnitude, rotation) {
+  const base = diagonal(baseSpectrum);
+  const weights = base.map(row => [...row]);
+  const angle = rotation * Math.PI / 180;
+  for (let column = 0; column < rank; column++) {
+    const direction = baseSpectrum.map((_, i) => i < 4
+      ? (i === column ? Math.cos(angle) : 0)
+      : Math.sin(angle) * hadamard[column][i - 4] / 2);
+    const coefficient = magnitude * (1 - 0.13 * column);
+    for (let i = 0; i < weights.length; i++) {
+      for (let j = 0; j < weights.length; j++) {
+        weights[i][j] += coefficient * direction[i] * direction[j];
+      }
+    }
+  }
+  return weights;
+}
+
+// Jacobi diagonalization. The toy weights are symmetric positive definite,
+// so their eigenvalues and eigenvectors are also singular values and vectors.
+function spectralDecomposition(weights) {
+  const matrix = weights.map(row => [...row]);
+  const count = matrix.length;
+  const vectors = diagonal(Array(count).fill(1));
+  for (let step = 0; step < count * count * 24; step++) {
+    let first = 0, second = 1, largest = 0;
+    for (let i = 0; i < count; i++) {
+      for (let j = i + 1; j < count; j++) {
+        if (Math.abs(matrix[i][j]) > largest) {
+          [first, second, largest] = [i, j, Math.abs(matrix[i][j])];
+        }
+      }
+    }
+    if (largest < 1e-12) break;
+    const p = first, q = second;
+    const angle = Math.atan2(2 * matrix[p][q], matrix[q][q] - matrix[p][p]) / 2;
+    const c = Math.cos(angle), s = Math.sin(angle);
+    const pp = matrix[p][p], qq = matrix[q][q], pq = matrix[p][q];
+    for (let i = 0; i < count; i++) {
+      if (i !== p && i !== q) {
+        const [ip, iq] = [matrix[i][p], matrix[i][q]];
+        matrix[i][p] = matrix[p][i] = c * ip - s * iq;
+        matrix[i][q] = matrix[q][i] = s * ip + c * iq;
+      }
+      const [vp, vq] = [vectors[i][p], vectors[i][q]];
+      vectors[i][p] = c * vp - s * vq;
+      vectors[i][q] = s * vp + c * vq;
+    }
+    matrix[p][p] = c*c*pp - 2*c*s*pq + s*s*qq;
+    matrix[q][q] = s*s*pp + 2*c*s*pq + c*c*qq;
+    matrix[p][q] = matrix[q][p] = 0;
+  }
+  return matrix.map((row, i) => {
+    const direction = vectors.map(vector => vector[i]);
+    return {sigma:row[i], direction, similarity:Math.max(...direction.map(Math.abs))};
+  }).sort((first, second) => second.sigma - first.sigma);
+}
+
+function setupHeat(root, onSelect, showNumbers = true) {
+  const count = baseSpectrum.length;
+  root.style.setProperty("--n", count);
+  let cells = [];
+  let spectrum = [];
+  let flags = [];
+  let selected = 0;
+  for (let row = 0; row < count; row++) {
+    for (let column = 0; column < count; column++) {
+      const cell = document.createElement("button");
+      cell.type = "button";
+      cell.tabIndex = row + column ? -1 : 0;
+      cell.classList.toggle("textless", !showNumbers);
+      cell.addEventListener("click", () => select(row, column));
+      cell.addEventListener("keydown", event => {
+        const delta = {ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[1,0]}[event.key];
+        if (!delta) return;
+        event.preventDefault();
+        const nextRow = Math.max(0, Math.min(count - 1, row + delta[0]));
+        const nextCol = Math.max(0, Math.min(count - 1, column + delta[1]));
+        select(nextRow, nextCol);
+        cells[nextRow * count + nextCol].focus();
+      });
+      root.append(cell);
+      cells.push(cell);
+    }
+  }
+  function select(row, column) {
+    selected = column;
+    cells.forEach((cell, index) => {cell.tabIndex = index === row * count + column ? 0 : -1;});
+    paint();
+  }
+  function paint() {
+    cells.forEach((cell, index) => {
+      const column = index % count, row = Math.floor(index / count);
+      const value = Math.abs(spectrum[column].direction[row]);
+      const shade = Math.round(95 - 53*value);
+      cell.style.setProperty("--cell", "hsl(222 48% " + shade + "%)");
+      cell.style.setProperty("--fg", value > 0.63 ? "#fff" : "#292b40");
+      cell.textContent = number(value, 2);
+      cell.classList.toggle("flag", flags[column]);
+      cell.classList.toggle("active", selected === column);
+      cell.setAttribute("aria-label", "Base direction " + (row + 1) + ", tuned direction " + (column + 1) + ", absolute cosine " + number(value));
+    });
+    onSelect(selected, spectrum[selected], flags[selected]);
+  }
+  return (next, threshold, top) => {
+    spectrum = next;
+    flags = spectrum.map((point, index) => index < top && point.similarity < threshold);
+    paint();
+    return flags.filter(Boolean).length;
+  };
+}
+
+function paperReplay(root, onChange = () => {}) {
+  const slider = $("[data-lambda]", root);
+  let task = "QQP";
+  function render() {
+    const i = Number(slider.value), lambda = strengthLabels[i];
+    const [accuracy, forgetting] = intervention[task][i];
+    const strength = root.dataset.strengthFormat === "percent" ? Math.round(lambda * 100) + "%" : number(lambda, 1);
+    $("[data-strength]", root).textContent = strength;
+    slider.setAttribute("aria-valuetext", strength);
+    $("[data-accuracy]", root).textContent = signed(accuracy);
+    $("[data-forgetting]", root).textContent = signed(forgetting);
+    const preset = $("[data-replay-preset]", root);
+    if (preset) {
+      const showPercent = root.dataset.strengthFormat === "percent";
+      preset.textContent = i === 3
+        ? (showPercent ? "Restore 100%" : "Restore λ = 1.0")
+        : (showPercent ? "Try 70% strength" : "Try λ = 0.7");
+    }
+    onChange({task,lambda,accuracy,forgetting,index:i});
+  }
+  const selectTask = segment($("[data-paper-task]", root), task, next => {task = next; render();});
+  slider.addEventListener("input", render);
+  $("[data-replay-preset]", root)?.addEventListener("click", () => {
+    slider.value = Number(slider.value) === 3 ? 5 : 3;
+    render();
+  });
+  return (nextTask, index) => {
+    slider.value = index;
+    selectTask(nextTask);
+  };
+}
+
+function bindQuiz(root) {
+  const answer = $("[data-answer]", root);
+  for (const button of $$("button[data-choice]", root)) {
+    button.addEventListener("click", () => {
+      const correct = button.dataset.choice === "right";
+      $$("button[data-choice]", root).forEach(option => option.setAttribute("aria-pressed", String(option === button)));
+      answer.textContent = correct ? root.dataset.correct : root.dataset.retry;
+      root.dataset.state = correct ? "right" : "wrong";
+      answer.hidden = false;
+    });
+  }
+}
+
+const fields = ["rank","mag","angle","threshold","top"].map(name => $("#toy-" + name));
+const outputs = ["rank","mag","angle","threshold","top"].map(name => $("#" + name + "-label"));
+const spectrumList = $("#sigma-list");
+let inspected = 0;
+let snapshot = null;
+const records = [];
+const bars = baseSpectrum.map((_, index) => {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.innerHTML = "<span>" + (index + 1) + "</span><span class='bar-track'><span class='bar' style='display:block'></span></span><span data-sigma></span>";
+  button.onclick = () => $("#lab-heat").children[index].click();
+  spectrumList.append(button);
+  return button;
+});
+const paintHeat = setupHeat($("#lab-heat"), (index, point, flagged) => {
+  inspected = index;
+  bars.forEach((button, i) => button.classList.toggle("active", i === index));
+  const status = flagged ? "Flagged as unfamiliar." : "Passes the current rule or is outside the checked directions.";
+  $("#toy-selection").textContent = "Column " + (index + 1) + " · best match " + number(point.similarity) + " out of 1 · strength " + number(point.sigma) + ". " + status;
+});
+function readGeometry() {
+  const [rank, strength, rotation, cutoff, top] = fields.map(field => Number(field.value));
+  const formatted = [rank, number(strength), rotation + "°", number(cutoff), top];
+  outputs.forEach((output, index) => {output.textContent = formatted[index];});
+  const spectrum = spectralDecomposition(toyWeights(rank, strength, rotation));
+  const count = paintHeat(spectrum, cutoff, top);
+  $("#toy-count").textContent = count + (count === 1 ? " direction flagged" : " directions flagged");
+  spectrum.forEach((point, index) => {
+    const bar = bars[index];
+    bar.setAttribute("aria-label","Tuned direction " + (index + 1) + ", singular value " + number(point.sigma));
+    $("[data-sigma]", bar).textContent = number(point.sigma);
+    $(".bar", bar).style.width = (point.sigma / spectrum[0].sigma * 100) + "%";
+    $(".bar", bar).classList.toggle("pink", index < top && point.similarity < cutoff);
+  });
+  snapshot = {rank,strength,rotation,cutoff,top,count,spectrum};
+}
+const preset = $("#toy-presets");
+segment(preset, "aligned", selected => {
+  const values = [1,2.6,selected === "aligned" ? 0 : 90,0.65,3];
+  fields.forEach((field, i) => {field.value = values[i];});
+  readGeometry();
+});
+fields.forEach(field => field.oninput = () => {
+  const settings = fields.map(input => Number(input.value));
+  const exactPreset = settings[0] === 1 && settings[1] === 2.6 && settings[3] === .65 && settings[4] === 3;
+  $$("button", preset).forEach(button => {
+    button.setAttribute("aria-pressed", String(exactPreset && settings[2] === (button.dataset.value === "aligned" ? 0 : 90)));
+  });
+  readGeometry();
+});
+$("#record").onclick = () => {
+  const {rank,strength,rotation,cutoff,top,count,spectrum} = snapshot;
+  records.push([rank,strength,rotation,cutoff,top,count,inspected+1,number(spectrum[inspected].sigma,5),number(spectrum[inspected].similarity,5)]);
+  $("#export").disabled = false;
+  $("#record-status").textContent = records.length + (records.length === 1 ? " run recorded." : " runs recorded.");
+};
+$("#export").onclick = () => {
+  const headers = "rank,strength,rotation_degrees,cutoff,top_k,flagged,selected_column,selected_singular_value,selected_max_abs_cosine";
+  const url = URL.createObjectURL(new Blob([headers + "\n" + records.map(row => row.join(",")).join("\n") + "\n"], {type:"text/csv;charset=utf-8"}));
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = "lora-spectral-lab.csv";
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url),1000);
+};
+const controlWeights = toyWeights(1,2.6,90);
+controlWeights[0][0] += 0.5;
+const intruder = spectralDecomposition(controlWeights)[0];
+const baseline = diagonal(baseSpectrum);
+const controlDirection = [0,1,0,0,0,0,0,0];
+const toyLambda = $("#toy-lambda");
+let target = "intruder";
+function renderIntervention() {
+  const scale = Number(toyLambda.value);
+  const point = target === "intruder" ? intruder : {sigma:baseSpectrum[1],direction:controlDirection};
+  let diffSquared = 0, probeSquared = 0;
+  for (let i = 0; i < baseline.length; i++) {
+    for (let j = 0; j < baseline.length; j++) {
+      const delta = (scale - 1) * point.sigma * point.direction[i] * point.direction[j];
+      diffSquared += (controlWeights[i][j] + delta - baseline[i][j]) ** 2;
+      if (j < 2) probeSquared += delta ** 2;
+    }
+  }
+  const norm = Math.hypot(...baseSpectrum);
+  $("#toy-lambda-value").textContent = Math.round(scale * 100) + "%";
+  $("#edit-label").textContent = "Strength: " + number(point.sigma) + " to " + number(point.sigma * scale);
+  $("#drift").textContent = number(Math.sqrt(diffSquared) / norm * 100,1) + "%";
+  $("#probe").textContent = number(Math.sqrt(probeSquared / (2 * baseline.length)),3);
+  $("#toy-effect").textContent = scale === 1 ? "At 100% strength, the tuned matrix stays as it was before the edit."
+    : target === "control" ? "The familiar direction matters for one of the two inputs. Changing its strength changes that input’s output."
+    : "The unfamiliar direction has no effect on these two inputs. Their outputs stay the same when you change its strength.";
+}
+segment($("#target-mode"), "intruder", mode => {target = mode; renderIntervention();});
+toyLambda.oninput = renderIntervention;
+$("#toy-half").onclick = () => {toyLambda.value = 0.5; renderIntervention();};
+$("#toy-reset").onclick = () => {toyLambda.value = 1; renderIntervention();};
+const labTaskDescriptions = {
+  QQP:"Do two questions ask the same thing?",
+  MNLI:"Does the second sentence follow from the first?",
+  FEVER:"Does the evidence support the claim?"
+};
+paperReplay($("#lab-replay"), ({task,index}) => {
+  $("#lab-task-explainer").textContent = labTaskDescriptions[task];
+  $("#paper-rows").innerHTML = intervention[task].map(([accuracy,forgetting], i) =>
+    "<tr class='" + (i === index ? "selected" : "") + "'><th scope='row'>" + Math.round(strengthLabels[i] * 100) + "%</th><td>" + signed(accuracy) + "</td><td>" + signed(forgetting) + "</td></tr>"
+  ).join("");
+});
+$$("[data-quiz]").forEach(bindQuiz);
+const jumpLinks = $$(".jump a");
+function highlightSection() {
+  for (const link of jumpLinks) {
+    if (link.hash === location.hash) link.setAttribute("aria-current", "location");
+    else link.removeAttribute("aria-current");
+  }
+}
+window.addEventListener("hashchange", highlightSection);
+highlightSection();
+
+// Scroll-spy: highlight the step currently in view.
+if ("IntersectionObserver" in window) {
+  const spy = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      for (const link of jumpLinks) {
+        if (entry.target.id && link.hash === "#" + entry.target.id) link.setAttribute("aria-current", "location");
+        else link.removeAttribute("aria-current");
+      }
+    }
+  }, {rootMargin: "-35% 0px -60% 0px"});
+  $$(".module, .lab-hero").forEach(section => spy.observe(section));
+}
+
+// Filled slider tracks; also refresh after buttons set values programmatically.
+const ranges = $$("input[type=range]");
+function syncFills() {
+  for (const range of ranges) {
+    const min = Number(range.min || 0), max = Number(range.max || 100);
+    range.style.setProperty("--fill", ((Number(range.value) - min) / (max - min) * 100) + "%");
+  }
+}
+document.addEventListener("input", syncFills);
+document.addEventListener("click", syncFills);
+syncFills();
+
+// Brief emphasis when a result number changes.
+const bump = new MutationObserver(records => {
+  for (const {target} of records) {
+    const metric = target.nodeType === 1 ? target : target.parentElement;
+    metric.classList.remove("bump");
+    void metric.offsetWidth;
+    metric.classList.add("bump");
+  }
+});
+$$(".metric").forEach(metric => bump.observe(metric, {childList: true, characterData: true, subtree: true}));
+</script>
+</body>
+</html>
